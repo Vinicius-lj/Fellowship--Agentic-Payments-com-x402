@@ -62,6 +62,9 @@ uv run python -m compra_dev ofertas          # mostra o HTTP 402 das três rotas
 uv run python -m compra_dev comprar rede-economica --origem SAO --destino RIO
 ```
 
+O `uv sync` instala o projeto no venv, então os atalhos `uv run seller` e `uv run compra-dev ...` também funcionam
+(equivalentes a `python -m seller` e `python -m compra_dev`).
+
 `comprar` gera uma **carteira efêmera** (só em memória), mostra o endereço e espera você enviar USDC de teste
 pelo faucet da Circle (<https://faucet.circle.com/>, rede *Base Sepolia*). Não precisa de ETH: o facilitador
 paga o gás. Antes de assinar, o cliente confere esquema, rede, ativo, destinatário (o `pay_to` do `/catalogo`) e
