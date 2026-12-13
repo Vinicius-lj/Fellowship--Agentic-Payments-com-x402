@@ -715,7 +715,7 @@ wheels = [
 [[package]]
 name = "fellowship-logistica-x402"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "x402", extra = ["evm", "fastapi", "httpx"] },
 ]

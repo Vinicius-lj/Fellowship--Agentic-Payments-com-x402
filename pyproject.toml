@@ -16,9 +16,21 @@ dev = [
   "ruff==0.17.6",
 ]
 
+[project.scripts]
+seller = "seller.__main__:main"
+compra-dev = "compra_dev.__main__:main"
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+# Módulos de primeiro nível: logistica_core, seller e compra_dev (instalados em modo editável
+# pelo `uv sync`, então `uv run python -m seller` funciona de qualquer terminal).
+packages = ["packages/logistica_core", "services/seller", "services/compra_dev"]
+
 [tool.uv]
-# Código de aplicação ainda não é um pacote instalável; os módulos entram via pythonpath.
-package = false
+package = true
 # Mesma ideia do `min-release-age=3` do npm: não resolve versões publicadas há menos de 3 dias.
 exclude-newer = "3 days"
 
