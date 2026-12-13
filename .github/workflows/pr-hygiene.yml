@@ -1,12 +1,12 @@
 # Título no padrão Conventional Commits (bloqueia) e label de tamanho (só aviso).
 #
-# pull_request_target roda com o contexto da main e permite rotular PRs de forks.
-# É seguro AQUI porque nenhum job faz checkout ou executa código do PR.
-# Nunca adicione um checkout do head do PR neste workflow.
+# Usa `pull_request` (não `pull_request_target`): o GitHub bloqueia `pull_request_target` em
+# repositórios públicos por padrão, e aqui nenhum job precisa de token privilegiado para PR de
+# fork. Nenhum job faz checkout nem executa código do PR.
 name: pr-hygiene
 
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, metadata only
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions: {}
@@ -48,6 +48,9 @@ jobs:
 
   pr-size:
     name: pr-size
+    # Rotular exige token com escrita, que `pull_request` só dá a PRs do próprio repositório
+    # (forks e Dependabot recebem token só de leitura). O label é só aviso, então pula nesses.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
