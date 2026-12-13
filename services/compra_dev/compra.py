@@ -16,9 +16,7 @@ import httpx
 from eth_account.signers.local import LocalAccount
 from x402 import x402Client
 from x402.http import (
-    PAYMENT_REQUIRED_HEADER,
     PAYMENT_RESPONSE_HEADER,
-    decode_payment_required_header,
     decode_payment_response_header,
     encode_payment_signature_header,
 )
@@ -28,25 +26,27 @@ from x402.mechanisms.evm.exact import ExactEvmScheme
 from x402.schemas import PaymentRequired, PaymentRequirements
 
 from logistica_core.catalogo import Oferta
+from logistica_core.cliente_x402 import (
+    CompraFalhouError,
+    CompraRecusadaError,
+    Requisicao,
+    oferta_402,
+)
 from logistica_core.x402_rede import ESQUEMA, REDE, USDC_BASE_SEPOLIA, atomico_para_usdc
 
+__all__ = [
+    "CompraFalhouError",
+    "CompraRecusadaError",
+    "Requisicao",
+    "ResultadoCompra",
+    "cliente_x402",
+    "comprar",
+    "oferta_402",
+    "registrar_evidencia",
+    "validar_oferta",
+]
+
 EXPLORADOR_TX = "https://sepolia.basescan.org/tx/"
-
-
-class CompraRecusadaError(RuntimeError):
-    """A oferta 402 não bate com o catálogo: nada foi assinado nem enviado."""
-
-
-class CompraFalhouError(RuntimeError):
-    """O seller recusou o pagamento ou não devolveu o recurso."""
-
-
-@dataclass(frozen=True, slots=True)
-class Requisicao:
-    metodo: str
-    caminho: str
-    json: dict[str, Any] | None = None
-    params: dict[str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,20 +60,6 @@ class ResultadoCompra:
     pagador: str
     transacao: str
     explorador: str
-
-
-async def oferta_402(http: httpx.AsyncClient, req: Requisicao) -> PaymentRequired:
-    """Faz a chamada sem pagamento e decodifica a oferta 402."""
-    resp = await http.request(req.metodo, req.caminho, json=req.json, params=req.params)
-    if resp.status_code != 402:
-        raise CompraFalhouError(f"esperava HTTP 402 em {req.caminho}, veio {resp.status_code}")
-    cabecalho = resp.headers.get(PAYMENT_REQUIRED_HEADER)
-    if not cabecalho:
-        raise CompraFalhouError(f"402 sem cabeçalho {PAYMENT_REQUIRED_HEADER}")
-    decodificado = decode_payment_required_header(cabecalho)
-    if not isinstance(decodificado, PaymentRequired):
-        raise CompraRecusadaError("seller respondeu x402 v1; o projeto só aceita v2")
-    return decodificado
 
 
 def validar_oferta(
