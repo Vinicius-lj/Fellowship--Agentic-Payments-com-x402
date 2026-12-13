@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Agentic Payments com x402 · trilha Logística (seller + buyer)"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
-dependencies = []
+dependencies = [
+    "x402[evm,fastapi,httpx]==2.30.0",
+]
 
 [dependency-groups]
 dev = [
@@ -36,8 +38,7 @@ select = ["E", "W", "F", "I", "B", "UP", "S", "BLE", "A", "C4", "SIM", "RUF", "N
 strict = true
 python_version = "3.12"
 mypy_path = ["packages", "services"]
-# `services` entra em `files` na Fase 2, quando tiver o primeiro módulo .py.
-files = ["packages", "tests"]
+files = ["packages", "services", "tests"]
 explicit_package_bases = true
 
 [tool.pytest.ini_options]
