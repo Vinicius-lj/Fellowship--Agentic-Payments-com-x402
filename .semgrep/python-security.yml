@@ -1,0 +1,66 @@
+# Regras do projeto para o código Python (seller, buyer, carteira).
+# Cada regra tem fixture em .semgrep/python-security.py: rode `uvx semgrep --test .semgrep/`.
+rules:
+  - id: no-private-key-env
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Leitura de chave privada, seed ou mnemônico de variável de ambiente. A carteira do buyer
+      vive no AWS KMS (ECC_SECG_P256K1); use o ARN da chave e assine com kms:Sign.
+    metadata:
+      category: security
+      cwe: 'CWE-798: Use of Hard-coded Credentials'
+    patterns:
+      - pattern-either:
+          - pattern: os.environ[$KEY]
+          - pattern: os.environ.get($KEY, ...)
+          - pattern: os.getenv($KEY, ...)
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: (?i)^['"].*(private_key|privkey|secret_key|mnemonic|seed_phrase|wallet_key).*['"]$
+  - id: no-secret-logging
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Log de segredo ou de payload de pagamento. Nunca registre chave, assinatura, header
+      X-PAYMENT / PAYMENT-SIGNATURE ou token de acesso. Registre só ids e valores.
+    metadata:
+      category: security
+      cwe: 'CWE-532: Insertion of Sensitive Information into Log File'
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern: $LOGGER.$METHOD(..., $ARG, ...)
+              - metavariable-regex:
+                  metavariable: $METHOD
+                  regex: ^(debug|info|warning|warn|error|exception|critical|log)$
+          - pattern: print(..., $ARG, ...)
+      - metavariable-regex:
+          metavariable: $ARG
+          regex: (?i).*(private_key|secret|mnemonic|signature|payment_header|x_payment|access_token|id_token).*
+  - id: budget-from-tool-args
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Ferramenta do agente recebe teto, valor ou destinatário como argumento. Só o backend
+      controla teto, rede, ativo, destinatário e valor; o modelo escolhe apenas a oferta.
+    metadata:
+      category: security
+      cwe: 'CWE-639: Authorization Bypass Through User-Controlled Key'
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @tool
+              def $F(..., $P, ...): ...
+          - pattern: |
+              @tool(...)
+              def $F(..., $P, ...): ...
+          - pattern: |
+              @tool
+              async def $F(..., $P, ...): ...
+          - pattern: |
+              @tool(...)
+              async def $F(..., $P, ...): ...
+      - metavariable-regex:
+          metavariable: $P
+          regex: (?i)^(teto|budget|limite|max_spend|amount|valor|price|preco|pay_to|recipient|destinatario|network|rede|asset|ativo)\b

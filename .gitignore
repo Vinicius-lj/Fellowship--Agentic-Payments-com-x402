@@ -1,0 +1,21 @@
+node_modules/
+coverage/
+cdk.out/
+.cdk.staging/
+*.sarif
+.env
+.env.*
+!.env.example
+.DS_Store
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+# Carteiras e chaves nunca entram no Git
+*.pem
+*.key
+keystore/

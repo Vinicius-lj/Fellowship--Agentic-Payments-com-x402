@@ -1,0 +1,11 @@
+# Quem precisa aprovar mudanças, por pasta (exigido pelo ruleset `main`).
+
+*                 @Vinicius-lj
+
+# Infra: IAM, KMS, Cognito, API Gateway.
+/infra/           @Vinicius-lj
+
+# A própria pipeline é superfície de ataque: workflows, regras e exceções.
+/.github/         @Vinicius-lj
+/.semgrep/        @Vinicius-lj
+/.pre-commit-config.yaml @Vinicius-lj
