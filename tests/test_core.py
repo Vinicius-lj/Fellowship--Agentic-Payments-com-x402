@@ -20,3 +20,15 @@ def test_oferta_por_id() -> None:
     assert oferta("rede-expressa").caminho == "/rede-expressa/cotacoes"
     with pytest.raises(KeyError):
         oferta("risco-de-carga")
+
+
+def test_saida_utf8_reconfigura_fluxos_de_texto(monkeypatch: pytest.MonkeyPatch) -> None:
+    import io
+    import sys
+
+    from logistica_core.terminal import saida_utf8
+
+    falso = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", falso)
+    saida_utf8()
+    assert falso.encoding == "utf-8"

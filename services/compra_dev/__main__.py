@@ -24,6 +24,7 @@ from compra_dev.compra import (
     registrar_evidencia,
 )
 from logistica_core.catalogo import OFERTAS, Oferta, oferta
+from logistica_core.terminal import saida_utf8
 
 FAUCET = "https://faucet.circle.com/"
 EVIDENCIAS_PADRAO = Path("evidencias/compras-base-sepolia.jsonl")
@@ -84,9 +85,11 @@ def carteira_efemera() -> LocalAccount:
 
 async def cmd_comprar(http: httpx.AsyncClient, args: argparse.Namespace) -> int:
     o = oferta(args.oferta)
+    # Carteira (e a espera pelo faucet) antes de qualquer conexão: uma conexão aberta e ociosa
+    # durante a espera é derrubada pelo seller e o Windows (Proactor) loga ConnectionResetError.
+    conta = carteira_efemera()
     catalogo = (await http.get("/catalogo")).raise_for_status().json()
     pay_to = args.pay_to or catalogo["pay_to"]
-    conta = carteira_efemera()
     resultado, corpo = await comprar(http, o, requisicao_para(o, args), conta, pay_to)
     registrar_evidencia(resultado, args.evidencias)
     print(json.dumps(corpo, ensure_ascii=False, indent=2))
@@ -130,6 +133,7 @@ async def executar(
 
 
 def main(argv: list[str] | None = None) -> int:
+    saida_utf8()
     args = parser().parse_args(argv)
     try:
         return asyncio.run(executar(args))

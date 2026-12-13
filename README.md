@@ -68,6 +68,16 @@ paga o gás. Antes de assinar, o cliente confere esquema, rede, ativo, destinat�
 valor (o preço do catálogo); se algo divergir, nada é assinado. O hash da transação aparece no terminal e fica em
 `evidencias/compras-base-sepolia.jsonl` (só dados públicos). A chave some quando o processo termina.
 
+### Evidência: primeira compra confirmada (Fase 2)
+
+| Campo | Valor |
+|---|---|
+| Oferta | `POST /rede-economica/cotacoes` (Rede Econômica) |
+| Valor | 0,01 USDC (`amount` 10000), rede `eip155:84532` |
+| Pagador (carteira efêmera) | `0x487CB16a62F7eF5FC0e7e88542e2D0481998fE60` |
+| Recebedor (`payTo`) | `0xE65524B41e1619Fe9d72c9d27F0d9d6810589CA8` |
+| Transação | [`0xcb4f5f03…2b8df3`](https://sepolia.basescan.org/tx/0xcb4f5f03f387a67cb472b5ddc7a71ecf780d0ab8c3e152240d3819c6ad2b8df3) |
+
 ## Deploy
 
 Sempre **manual**, do terminal (`cd infra && npx cdk deploy`). Os workflows do GitHub só fazem lint, testes e build.
