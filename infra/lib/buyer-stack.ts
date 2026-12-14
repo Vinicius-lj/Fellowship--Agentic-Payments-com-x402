@@ -131,7 +131,7 @@ export class BuyerStack extends Stack {
       functionName: NOME_FUNCAO_PAGAMENTO,
       runtime: RUNTIME_PYTHON,
       architecture: ARQUITETURA,
-      code: codigoPython(['packages/logistica_core', 'services/buyer']),
+      code: codigoPython(this, ['packages/logistica_core', 'services/buyer']),
       handler: 'buyer.worker.handler',
       role: rolePagamento,
       memorySize: 1024,
@@ -162,7 +162,7 @@ export class BuyerStack extends Stack {
     const funcaoApi = new lambda.Function(this, 'ApiBuyer', {
       runtime: RUNTIME_PYTHON,
       architecture: ARQUITETURA,
-      code: codigoPython(['packages/logistica_core', 'services/buyer']),
+      code: codigoPython(this, ['packages/logistica_core', 'services/buyer']),
       handler: 'buyer.api.handler',
       role: roleApi,
       memorySize: 512,

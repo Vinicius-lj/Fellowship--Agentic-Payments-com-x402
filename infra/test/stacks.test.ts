@@ -1,11 +1,11 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { App, type Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { afterEach, describe, expect, it } from 'vitest';
 import { montarAplicacao } from '../lib/aplicacao.js';
-import { empacotarLocal } from '../lib/codigo-python.js';
+import { empacotarZip, hashDoPacote } from '../lib/codigo-python.js';
 import { buildApp, PAY_TO } from './helpers.js';
 
 interface Declaracao {
@@ -252,31 +252,60 @@ describe('codigoPython (empacotamento local)', () => {
     for (const t of temporarios.splice(0)) rmSync(t, { recursive: true, force: true });
   });
 
-  it('exports the lock, installs ARM64 wheels and copies the modules', () => {
-    const saida = mkdtempSync(join(tmpdir(), 'saida-'));
-    temporarios.push(saida);
+  it('exports the lock, installs ARM64 wheels, copies the modules and zips outside cdk.out', () => {
+    const cache = mkdtempSync(join(tmpdir(), 'cache-'));
+    temporarios.push(cache);
     const chamadas: string[][] = [];
+    let pacote = '';
 
-    const ok = empacotarLocal(saida, ['packages/logistica_core', 'services/seller'], (c, a) => {
-      chamadas.push([c, ...a]);
-    });
+    const zip = empacotarZip(
+      ['packages/logistica_core', 'services/seller'],
+      (c, a) => {
+        chamadas.push([c, ...a]);
+        if (a.includes('zipfile')) {
+          pacote = join(a[a.length - 1] ?? '', '..');
+          expect(readdirSync(pacote).sort()).toEqual(['logistica_core', 'seller']);
+          writeFileSync(a[a.indexOf('-c') + 1] ?? '', 'zip');
+        }
+      },
+      cache,
+    );
 
-    expect(ok).toBe(true);
-    expect(chamadas[1]).toEqual(expect.arrayContaining(['export', '--frozen', '--no-dev']));
-    expect(chamadas[2]).toEqual(
+    expect(zip.startsWith(cache)).toBe(true);
+    expect(zip).toMatch(/seller-[0-9a-f]{24}\.zip$/);
+    expect(chamadas[0]).toEqual(expect.arrayContaining(['export', '--frozen', '--no-dev']));
+    expect(chamadas[1]).toEqual(
       expect.arrayContaining(['--python-platform', 'aarch64-manylinux2014', '--only-binary']),
     );
-    expect(readdirSync(saida).sort()).toEqual(['logistica_core', 'seller']);
-    expect(readdirSync(join(saida, 'seller'))).toContain('lambda_handler.py');
+    expect(existsSync(pacote)).toBe(false); // pasta de trabalho apagada
+    // Segunda chamada reaproveita o zip (mesmo lock e código): nada é executado.
+    expect(
+      empacotarZip(
+        ['packages/logistica_core', 'services/seller'],
+        () => {
+          throw new Error('não deveria reconstruir');
+        },
+        cache,
+      ),
+    ).toBe(zip);
   });
 
-  it('falls back to Docker when uv is not installed', () => {
-    const saida = mkdtempSync(join(tmpdir(), 'saida-'));
-    temporarios.push(saida);
-    mkdirSync(join(saida, 'x'));
-    const ok = empacotarLocal(saida, ['services/seller'], () => {
-      throw new Error('uv: command not found');
-    });
-    expect(ok).toBe(false);
+  it('does not leave a partial zip when a step fails', () => {
+    const cache = mkdtempSync(join(tmpdir(), 'cache-'));
+    temporarios.push(cache);
+    expect(() =>
+      empacotarZip(
+        ['services/seller'],
+        () => {
+          throw new Error('uv: command not found');
+        },
+        cache,
+      ),
+    ).toThrow(/uv/);
+    expect(readdirSync(cache)).toEqual([]);
+  });
+
+  it('changes the package hash when the code changes', () => {
+    expect(hashDoPacote(['services/seller'])).not.toBe(hashDoPacote(['services/buyer']));
   });
 });

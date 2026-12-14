@@ -1,10 +1,19 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  cpSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AssetHashType, DockerImage } from 'aws-cdk-lib';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
+import type { Construct } from 'constructs';
 
 /** Raiz do repositório (pyproject.toml + uv.lock + packages/ + services/). */
 export const RAIZ_REPO = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -12,8 +21,10 @@ export const RAIZ_REPO = resolve(fileURLToPath(new URL('../..', import.meta.url)
 export const RUNTIME_PYTHON = lambda.Runtime.PYTHON_3_12;
 export const ARQUITETURA = lambda.Architecture.ARM_64;
 const PLATAFORMA_UV = 'aarch64-manylinux2014';
-/** Mesma versão do uv usada localmente; só entra em jogo no fallback com Docker. */
-const UV_DOCKER = '0.11.32';
+const VERSAO_PYTHON = '3.12';
+
+/** Cache dos pacotes, fora do repositório e do `cdk.out` (no Windows: `%TEMP%`). */
+export const CACHE_PACOTES = join(tmpdir(), 'logistica-x402-lambda');
 
 type Executar = (comando: string, args: string[], opcoes: { cwd?: string }) => void;
 
@@ -21,37 +32,70 @@ const executarDeVerdade: Executar = (comando, args, opcoes) => {
   execFileSync(comando, args, { ...opcoes, stdio: 'inherit' });
 };
 
+function arquivos(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((f) => !f.includes('__pycache__') && !f.endsWith('.pyc'))
+    .filter((f) => statSync(join(dir, f)).isFile())
+    .sort();
+}
+
+/** Hash do que entra no pacote: lockfile, plataforma e o código dos módulos. */
+export function hashDoPacote(modulos: string[]): string {
+  const h = createHash('sha256');
+  h.update(`${PLATAFORMA_UV}|${VERSAO_PYTHON}|`);
+  for (const f of ['pyproject.toml', 'uv.lock']) h.update(readFileSync(join(RAIZ_REPO, f)));
+  for (const m of modulos) {
+    const base = join(RAIZ_REPO, m);
+    for (const f of arquivos(base)) {
+      h.update(relative(RAIZ_REPO, join(base, f)).replaceAll('\\', '/'));
+      h.update(readFileSync(join(base, f)));
+    }
+  }
+  return h.digest('hex').slice(0, 24);
+}
+
 /**
- * Empacotamento local com `uv`: exporta o lock (sem dev), instala wheels Linux ARM64 em `saida`
- * e copia os módulos. Devolve `false` se não houver `uv` (o CDK tenta o Docker).
+ * Gera o `.zip` da Lambda com `uv`: exporta o lock (sem dev), instala wheels Linux ARM64, copia
+ * os módulos e compacta com o `zipfile` do Python. Tudo fora do `cdk.out`.
+ *
+ * Por que não o `bundling` do CDK: no Windows ele renomeia a pasta `asset.*-building` com
+ * milhares de arquivos recém-escritos, e antivírus/indexador/OneDrive seguram algum deles
+ * (`EPERM: operation not permitted, rename`). Um único `.zip` o CDK só copia.
  */
-export function empacotarLocal(
-  saida: string,
+export function empacotarZip(
   modulos: string[],
   executar: Executar = executarDeVerdade,
-): boolean {
+  cache: string = CACHE_PACOTES,
+): string {
+  const nome = `${basename(modulos[modulos.length - 1] ?? 'lambda')}-${hashDoPacote(modulos)}`;
+  const zip = join(cache, `${nome}.zip`);
+  if (existsSync(zip)) return zip;
+
+  const obra = join(cache, `${nome}-${String(process.pid)}`);
+  const pacote = join(obra, 'pacote');
+  const requisitos = join(obra, 'requisitos.txt');
+  rmSync(obra, { recursive: true, force: true, maxRetries: 5 });
+  mkdirSync(pacote, { recursive: true });
   try {
-    executar('uv', ['--version'], {});
-  } catch {
-    return false;
-  }
-  const temp = mkdtempSync(join(tmpdir(), 'lambda-req-'));
-  const requisitos = join(temp, 'requisitos.txt');
-  try {
-    executar('uv', ['export', '--frozen', '--no-dev', '--no-emit-project', '-o', requisitos], {
-      cwd: RAIZ_REPO,
-    });
+    executar(
+      'uv',
+      ['export', '--quiet', '--frozen', '--no-dev', '--no-emit-project', '-o', requisitos],
+      {
+        cwd: RAIZ_REPO,
+      },
+    );
     executar(
       'uv',
       [
         'pip',
         'install',
+        '--quiet',
         '--target',
-        saida,
+        pacote,
         '--python-platform',
         PLATAFORMA_UV,
         '--python-version',
-        '3.12',
+        VERSAO_PYTHON,
         '--only-binary',
         ':all:',
         '-r',
@@ -59,54 +103,51 @@ export function empacotarLocal(
       ],
       { cwd: RAIZ_REPO },
     );
+    for (const m of modulos) {
+      cpSync(join(RAIZ_REPO, m), join(pacote, basename(m)), {
+        recursive: true,
+        filter: (origem) => !origem.includes('__pycache__'),
+      });
+    }
+    // `python -m zipfile -c destino itens...` grava cada item pelo nome base: conteúdo na raiz.
+    const itens = readdirSync(pacote).map((i) => join(pacote, i));
+    executar(
+      'uv',
+      [
+        'run',
+        '--no-project',
+        '--python',
+        VERSAO_PYTHON,
+        'python',
+        '-m',
+        'zipfile',
+        '-c',
+        zip,
+        ...itens,
+      ],
+      { cwd: obra },
+    );
+  } catch (erro) {
+    rmSync(zip, { force: true });
+    throw erro;
   } finally {
-    rmSync(temp, { recursive: true, force: true });
+    rmSync(obra, { recursive: true, force: true, maxRetries: 5 });
   }
-  for (const m of modulos) {
-    cpSync(join(RAIZ_REPO, m), join(saida, basename(m)), {
-      recursive: true,
-      filter: (origem) => !origem.includes('__pycache__'),
-    });
-  }
-  return true;
+  return zip;
 }
 
 /**
- * Pacote de código de uma Lambda Python: dependências travadas no `uv.lock` (sem as de dev),
- * baixadas como wheels para Linux ARM64, mais os módulos pedidos (ex.: `services/seller`).
+ * Código de uma Lambda Python: dependências travadas no `uv.lock` + os módulos pedidos
+ * (ex.: `services/seller`), num `.zip` gerado por `empacotarZip`.
  *
- * O empacotamento roda localmente com `uv` (funciona no Git Bash do Windows, sem Docker). Se o
- * `uv` não estiver no PATH, cai para a imagem oficial de build do Lambda com Docker. Testes e o
- * `npm run synth` da CI pulam esta etapa (contexto `aws:cdk:bundling-stacks` vazio).
+ * Com o contexto `pularEmpacotamento=true` (testes e `npm run synth` da CI, sem `uv`), aponta
+ * só para o código Python do repositório, sem instalar dependências.
  */
-export function codigoPython(modulos: string[]): lambda.Code {
-  const copiar = modulos.map((m) => `cp -r /asset-input/${m} /asset-output/`).join(' && ');
-  return lambda.Code.fromAsset(RAIZ_REPO, {
-    // O hash vem só do que vai para o pacote: lockfile e código Python.
-    assetHashType: AssetHashType.SOURCE,
-    exclude: [
-      '*',
-      '!pyproject.toml',
-      '!uv.lock',
-      '!packages',
-      '!packages/**',
-      '!services',
-      '!services/**',
-      '**/__pycache__',
-      '**/*.pyc',
-    ],
-    bundling: {
-      image: DockerImage.fromRegistry(`ghcr.io/astral-sh/uv:${UV_DOCKER}-python3.12-bookworm`),
-      command: [
-        'bash',
-        '-c',
-        [
-          'uv export --frozen --no-dev --no-emit-project -o /tmp/requisitos.txt',
-          `uv pip install --target /asset-output --python-platform ${PLATAFORMA_UV} --python-version 3.12 --only-binary :all: -r /tmp/requisitos.txt`,
-          copiar,
-        ].join(' && '),
-      ],
-      local: { tryBundle: (saida) => empacotarLocal(saida, modulos) },
-    },
-  });
+export function codigoPython(scope: Construct, modulos: string[]): lambda.Code {
+  if (scope.node.tryGetContext('pularEmpacotamento') === 'true') {
+    return lambda.Code.fromAsset(RAIZ_REPO, {
+      exclude: ['*', '!packages', '!packages/**', '!services', '!services/**', '**/__pycache__'],
+    });
+  }
+  return lambda.Code.fromAsset(empacotarZip(modulos));
 }

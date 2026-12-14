@@ -181,7 +181,10 @@ estão na AWS. Outra porta: `-c frontendUrl=http://localhost:8080` no deploy (Co
 ### 1. Deploy (Git Bash no Windows)
 
 Requisitos: Node 24, uv, AWS CLI com um perfil de administrador na conta. O empacotamento das Lambdas usa o `uv`
-local (wheels Linux ARM64), sem Docker.
+local (wheels Linux ARM64), sem Docker: cada Lambda vira um `.zip` montado na pasta temporária do sistema
+(`%TEMP%\logistica-x402-lambda` no Windows) e reaproveitado enquanto o `uv.lock` e o código não mudam. O CDK só
+copia esse arquivo para o `cdk.out`, o que evita o `EPERM ... rename asset.*-building` do Windows (antivírus ou
+OneDrive segurando a pasta). Se esse erro aparecer de uma versão anterior, apague `infra/cdk.out` antes do deploy.
 
 ```bash
 export AWS_PROFILE=seu-perfil AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1

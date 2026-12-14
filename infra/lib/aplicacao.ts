@@ -5,7 +5,6 @@ import { SellerStack } from './seller-stack.js';
 import { WalletStack } from './wallet-stack.js';
 
 export const MODELO_PADRAO = 'global.anthropic.claude-opus-5-5';
-const CONTEXTO_EMPACOTAMENTO = 'aws:cdk:bundling-stacks';
 
 export interface Aplicacao {
   seller: SellerStack;
@@ -29,9 +28,6 @@ function contexto(app: App, chave: string): string | undefined {
  * - `pularEmpacotamento=true`: não empacota as Lambdas (synth da CI, sem `uv`).
  */
 export function montarAplicacao(app: App, env?: Environment): Aplicacao {
-  if (contexto(app, 'pularEmpacotamento') === 'true') {
-    app.node.setContext(CONTEXTO_EMPACOTAMENTO, []);
-  }
   const payTo = contexto(app, 'sellerPayTo');
   if (!payTo) throw new Error('defina o contexto sellerPayTo (endereço público do seller)');
   const modeloBedrock = contexto(app, 'bedrockModelId') ?? MODELO_PADRAO;

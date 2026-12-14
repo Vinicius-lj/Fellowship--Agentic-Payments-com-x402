@@ -43,7 +43,7 @@ export class SellerStack extends Stack {
       role,
       runtime: RUNTIME_PYTHON,
       architecture: ARQUITETURA,
-      code: codigoPython(['packages/logistica_core', 'services/seller']),
+      code: codigoPython(this, ['packages/logistica_core', 'services/seller']),
       handler: 'seller.lambda_handler.handler',
       memorySize: 512,
       // O middleware espera o facilitador verificar e liquidar na Base Sepolia.
