@@ -30,7 +30,6 @@ function acoes(d: Declaracao): string[] {
 const r = buildApp();
 const seller = Template.fromStack(r.seller);
 const wallet = Template.fromStack(r.wallet);
-const frontend = Template.fromStack(r.buyer);
 const buyer = Template.fromStack(r.buyer);
 
 describe('SellerStack (4a)', () => {
@@ -133,45 +132,38 @@ describe('WalletStack (4b)', () => {
   });
 });
 
-describe('Site estático na stack do buyer (4d)', () => {
-  it('keeps the site bucket private and encrypted', () => {
-    frontend.allResourcesProperties('AWS::S3::Bucket', {
-      PublicAccessBlockConfiguration: {
-        BlockPublicAcls: true,
-        BlockPublicPolicy: true,
-        IgnorePublicAcls: true,
-        RestrictPublicBuckets: true,
-      },
+describe('Frontend local (4d)', () => {
+  it('deploys no S3 site, no CloudFront and no BucketDeployment', () => {
+    for (const tipo of [
+      'AWS::S3::Bucket',
+      'AWS::CloudFront::Distribution',
+      'Custom::CDKBucketDeployment',
+    ]) {
+      buyer.resourceCountIs(tipo, 0);
+    }
+  });
+
+  it('points the Cognito login back to the local frontend', () => {
+    buyer.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      CallbackURLs: ['http://localhost:5173/'],
+      LogoutURLs: ['http://localhost:5173/'],
     });
   });
 
-  it('serves it only through CloudFront with Origin Access Control and HTTPS', () => {
-    frontend.resourceCountIs('AWS::CloudFront::OriginAccessControl', 1);
-    frontend.hasResourceProperties('AWS::CloudFront::Distribution', {
-      DistributionConfig: Match.objectLike({
-        DefaultRootObject: 'index.html',
-        DefaultCacheBehavior: Match.objectLike({ ViewerProtocolPolicy: 'redirect-to-https' }),
-      }),
-    });
-    frontend.hasResourceProperties('AWS::S3::BucketPolicy', {
-      PolicyDocument: {
-        Statement: Match.arrayWith([
-          Match.objectLike({
-            Principal: { Service: 'cloudfront.amazonaws.com' },
-            Action: 's3:GetObject',
-          }),
-        ]),
-      },
-    });
+  it('exposes only public values for frontend/config.json', () => {
+    const saida = JSON.stringify(buyer.findOutputs('FrontendConfig'));
+    for (const campo of ['apiUrl', 'cognitoDominio', 'clientId', 'redirectUri']) {
+      expect(saida).toContain(campo);
+    }
+    expect(saida).not.toMatch(/secret|senha|kms/i);
   });
 
-  it('sends a strict content security policy', () => {
-    frontend.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
-      ResponseHeadersPolicyConfig: Match.objectLike({
-        SecurityHeadersConfig: Match.objectLike({
-          FrameOptions: { FrameOption: 'DENY', Override: true },
-        }),
-      }),
+  it('accepts another local port through context', () => {
+    const outra = Template.fromStack(
+      buildApp({ context: { frontendUrl: 'http://localhost:8080/' } }).buyer,
+    );
+    outra.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      CallbackURLs: ['http://localhost:8080/'],
     });
   });
 });
@@ -241,29 +233,16 @@ describe('BuyerStack (4c)', () => {
     });
   });
 
-  it('allows CORS only from the CloudFront site and throttles requests', () => {
-    const [apiBuyer] = Object.values(buyer.findResources('AWS::ApiGatewayV2::Api'));
-    const cors = (apiBuyer as { Properties: { CorsConfiguration: Record<string, unknown> } })
-      .Properties.CorsConfiguration;
-    expect(cors.AllowHeaders).toEqual(['authorization', 'content-type']);
-    expect(cors.AllowOrigins).toEqual([
-      {
-        'Fn::Join': [
-          '',
-          [
-            'https://',
-            { 'Fn::GetAtt': [expect.stringMatching(/^SiteDistribuicao/), 'DomainName'] },
-          ],
-        ],
-      },
-    ]);
+  it('allows CORS only from the local frontend and throttles requests', () => {
+    buyer.hasResourceProperties('AWS::ApiGatewayV2::Api', {
+      CorsConfiguration: Match.objectLike({
+        AllowOrigins: ['http://localhost:5173'],
+        AllowHeaders: ['authorization', 'content-type'],
+      }),
+    });
     buyer.hasResourceProperties('AWS::ApiGatewayV2::Stage', {
       DefaultRouteSettings: { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
     });
-  });
-
-  it('publishes the static frontend with a public-only config.json', () => {
-    buyer.resourceCountIs('Custom::CDKBucketDeployment', 1);
   });
 });
 

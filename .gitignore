@@ -19,3 +19,5 @@ coverage.xml
 *.pem
 *.key
 keystore/
+# Frontend local: gerado das saídas do CDK (README, "Frontend local")
+frontend/config.json

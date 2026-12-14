@@ -4,8 +4,8 @@ Agente comprador (*buyer*) que decide se vale pagar por cotações de frete e hi
 [x402](https://docs.x402.org) dentro de um teto de gasto por tarefa, e a API vendedora (*seller*) que cobra
 por essas informações na Base Sepolia. Regras do projeto e instruções para agentes de código: [`CLAUDE.md`](CLAUDE.md).
 
-> Status: **Fase 4** (seller, buyer e frontend na AWS com CDK: Cognito só por convite, autorizador JWT, carteira
-> no KMS com role de pagamento exclusiva). Simulação econômica e roteiro final chegam na Fase 5.
+> Status: **Fase 4** (seller e buyer na AWS com CDK: Cognito só por convite, autorizador JWT, carteira no KMS com
+> role de pagamento exclusiva; frontend roda localmente com login no Cognito). Simulação econômica e roteiro final chegam na Fase 5.
 
 ## Estrutura
 
@@ -23,7 +23,7 @@ packages/logistica_core/    código compartilhado: rede x402 fixada, catálogo d
 services/seller/            API seller: FastAPI + middleware x402, dados fictícios de frete
 services/compra_dev/        CLI de desenvolvimento: mostra os 402 e faz uma compra real na Base Sepolia
 services/buyer/             agente buyer: ledger, WalletGuard, signer KMS, regras, agente Strands, API e worker Lambda
-frontend/                   site estático (HTML + JS sem dependências): login Cognito, pedido, Opções avançadas
+frontend/                   site estático local (HTML + JS sem dependências): login Cognito, pedido, Opções avançadas
 infra/                      CDK em TypeScript (+ cdk-nag): stacks seller, wallet e buyer
 ```
 
@@ -152,10 +152,10 @@ Três stacks CDK (TypeScript, `infra/`), todas em `us-east-1`:
 |---|---|
 | `LogisticaX402Seller` | Lambda Python (FastAPI + x402 via Mangum) atrás de um HTTP API **público**, logs de acesso, limite de requisições |
 | `LogisticaX402Wallet` | chave KMS `ECC_SECG_P256K1`/`SIGN_VERIFY` (ou a da Fase 3), tabela DynamoDB do ledger (PITR) e a **role de pagamento**, a única com `kms:Sign`, só nessa chave |
-| `LogisticaX402Buyer` | Cognito **só por convite**, HTTP API com **autorizador JWT em todas as rotas**, Lambda da API (sem KMS), Lambda worker de pagamento (role da wallet, Bedrock com modelo fixado), site estático em S3 privado + CloudFront com OAC |
+| `LogisticaX402Buyer` | Cognito **só por convite**, HTTP API com **autorizador JWT em todas as rotas**, Lambda da API (sem KMS), Lambda worker de pagamento (role da wallet, Bedrock com modelo fixado). O callback do Cognito e o CORS da API aceitam só o frontend local (`http://localhost:5173`) |
 
 ```
-navegador ─► CloudFront (OAC) ─► S3 privado: index.html, app.js, config.json
+navegador ─► http://localhost:5173 (python -m http.server): index.html, app.js, config.json
    │ login Cognito (código + PKCE)
    ▼
 HTTP API buyer (JWT) ─► Lambda API ── grava teto no ledger, cria tarefa ──► invoca (assíncrono) ─┐
@@ -166,15 +166,17 @@ HTTP API buyer (JWT) ─► Lambda API ── grava teto no ledger, cria tarefa 
 ```
 
 Por que assim: o HTTP API corta em 30 s e uma tarefa com Bedrock e até 3 liquidações pode passar disso, então
-`POST /tarefas` responde **202** e o site acompanha por `GET /tarefas/{id}`. O worker recebe **só o id da tarefa**;
+`POST /tarefas` responde **202** e o frontend acompanha por `GET /tarefas/{id}`. O worker recebe **só o id da tarefa**;
 o teto já está no ledger (gravado pela API a partir das Opções avançadas do usuário), a allowlist de destinatários
 vem do ambiente do backend e o valor do catálogo. O corpo de `POST /tarefas` recusa `teto`, `valor`, `pay_to` e afins
 (400, nada é criado). O worker roda no máximo uma vez por tarefa (transição condicional + `retryAttempts: 0`).
 
 Achados do cdk-nag reconhecidos no código, cada um com motivo: KMS5 (chave assimétrica não rotaciona), APIG4 no
-seller (público por definição do x402), COG2/COG3/COG8 (MFA opcional e plano Plus pago), CFR1/CFR2/CFR4 (sem
-geo-restrição, WAF ou domínio próprio na demonstração), L1 (Python 3.12 fixado), IAM5 do perfil de inferência
-entre regiões do Bedrock e os grants internos do `BucketDeployment` do CDK.
+seller (público por definição do x402), COG2/COG3/COG8 (MFA opcional e plano Plus pago), L1 (Python 3.12 fixado)
+e IAM5 do perfil de inferência entre regiões do Bedrock.
+
+O frontend **não** vai para a AWS (sem S3 nem CloudFront): roda no seu computador e fala com a API e o Cognito que
+estão na AWS. Outra porta: `-c frontendUrl=http://localhost:8080` no deploy (Cognito só aceita `http` em localhost).
 
 ### 1. Deploy (Git Bash no Windows)
 
@@ -196,6 +198,11 @@ npx cdk deploy --all -c walletKmsKeyArn="$KEY_ARN"  # confirme as mudanças de I
 cd ..
 ```
 
+Se um deploy anterior da versão com CloudFront deixou `LogisticaX402Buyer` em `ROLLBACK_COMPLETE` ou
+`UPDATE_ROLLBACK_FAILED`, confira com `aws cloudformation describe-stacks --stack-name LogisticaX402Buyer --query
+"Stacks[0].StackStatus"` e apague antes de repetir o deploy: `cd infra && npx cdk destroy LogisticaX402Buyer`.
+Se a stack estiver saudável, o novo deploy remove o bucket e a distribuição sozinho.
+
 Sem `-c walletKmsKeyArn=...` a stack cria uma chave nova (`alias/logistica-x402-buyer`, mantida mesmo se a stack
 for apagada); nesse caso rode `BUYER_KMS_KEY_ARN=alias/logistica-x402-buyer uv run python -m buyer endereco` e mande
 USDC de teste para o endereço em <https://faucet.circle.com/> (Base Sepolia). O `payTo` do seller (e a allowlist do
@@ -208,9 +215,8 @@ Saídas usadas nos próximos passos:
 saida() { aws cloudformation describe-stacks --stack-name "$1" \
   --query "Stacks[0].Outputs[?OutputKey=='$2'].OutputValue" --output text; }
 SELLER=$(saida LogisticaX402Seller SellerUrl); API=$(saida LogisticaX402Buyer ApiUrl)
-SITE=$(saida LogisticaX402Buyer SiteUrl);     POOL=$(saida LogisticaX402Buyer UserPoolId)
+POOL=$(saida LogisticaX402Buyer UserPoolId)
 CLIENT=$(saida LogisticaX402Buyer ClientId);  TABELA=$(saida LogisticaX402Wallet TabelaLedger)
-echo "$SITE"
 ```
 
 ### 2. Seller público: 402 sem pagar
@@ -229,10 +235,23 @@ aws cognito-idp admin-create-user --user-pool-id "$POOL" --username "$EMAIL" \
   --user-attributes Name=email,Value="$EMAIL" Name=email_verified,Value=true --desired-delivery-mediums EMAIL
 ```
 
-Abra `$SITE`, clique em **Entrar**, use a senha temporária do e-mail e defina a definitiva (12+ caracteres com
-maiúscula, minúscula, número e símbolo; evite vírgula para o passo 4). Em **Opções avançadas** fica o teto por tarefa.
+### 4. Frontend local com login no Cognito
 
-### 4. Teste 401 (sem token, nada criado) e 200 (usuário convidado)
+Num terminal separado, na raiz do repositório (o `config.json` só tem dados públicos e fica fora do Git):
+
+```bash
+export AWS_PROFILE=seu-perfil AWS_REGION=us-east-1
+aws cloudformation describe-stacks --stack-name LogisticaX402Buyer \
+  --query "Stacks[0].Outputs[?OutputKey=='FrontendConfig'].OutputValue" --output text > frontend/config.json
+cat frontend/config.json
+uv run python -m http.server 5173 --bind 127.0.0.1 --directory frontend
+```
+
+Abra **http://localhost:5173** (use `localhost`, não `127.0.0.1`: é o endereço cadastrado no Cognito), clique em
+**Entrar**, use a senha temporária do e-mail e defina a definitiva (12+ caracteres com maiúscula, minúscula, número e
+símbolo; evite vírgula para o passo 5). Em **Opções avançadas** fica o teto por tarefa. `Ctrl+C` para o servidor.
+
+### 5. Teste 401 (sem token, nada criado) e 200 (usuário convidado)
 
 ```bash
 CORPO='{"origem":"SAO","destino":"CWB","prazo":"2026-12-18T12:00","data_coleta":"2026-12-14","tolerancia_brl":10}'

@@ -3,6 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Roda localmente (python -m http.server): a CSP vem daqui, não de um CDN. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.execute-api.us-east-1.amazonaws.com https://*.amazoncognito.com; base-uri 'self'; form-action 'self'"
+    />
+    <meta name="referrer" content="no-referrer" />
     <title>Buyer de Logística · x402</title>
     <link rel="stylesheet" href="estilo.css" />
     <script src="app.js" defer></script>

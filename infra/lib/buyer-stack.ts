@@ -3,7 +3,6 @@ import {
   Duration,
   RemovalPolicy,
   Stack,
-  Token,
   Validations,
   type StackProps,
 } from 'aws-cdk-lib';
@@ -16,13 +15,9 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import type * as kms from 'aws-cdk-lib/aws-kms';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
-import type * as s3 from 'aws-cdk-lib/aws-s3';
-import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import type { Construct } from 'constructs';
-import { join } from 'node:path';
-import { ARQUITETURA, RAIZ_REPO, RUNTIME_PYTHON, codigoPython } from './codigo-python.js';
+import { ARQUITETURA, RUNTIME_PYTHON, codigoPython } from './codigo-python.js';
 import { estagioPadrao, grupoDeLogs } from './comum.js';
-import { SiteEstatico } from './site-estatico.js';
 import { NOME_FUNCAO_PAGAMENTO } from './wallet-stack.js';
 
 export interface BuyerStackProps extends StackProps {
@@ -34,6 +29,11 @@ export interface BuyerStackProps extends StackProps {
   readonly chave: kms.IKey;
   readonly tabela: dynamodb.TableV2;
   readonly rolePagamento: iam.IRole;
+  /**
+   * Origem do frontend, que roda LOCALMENTE (ex.: `http://localhost:5173`). Vira o callback do
+   * Cognito e a única origem aceita pelo CORS da API. O Cognito só aceita http para localhost.
+   */
+  readonly frontendUrl: string;
   /** Prefixo do domínio do Cognito (único na região). */
   readonly prefixoDominio: string;
 }
@@ -48,7 +48,8 @@ const ROTAS: [apigwv2.HttpMethod, string][] = [
 /**
  * 4c + 4d. Buyer na nuvem: Cognito só por convite, HTTP API com autorizador JWT em TODAS as
  * rotas, Lambda da API (cria tarefa e grava o teto no ledger) e Lambda worker de pagamento
- * (Strands + Bedrock, assina via KMS com a role de pagamento) e o frontend estático (4d).
+ * (Strands + Bedrock, assina via KMS com a role de pagamento). O frontend (4d) roda localmente
+ * e usa esta API e o login do Cognito; a saída `FrontendConfig` vira o `frontend/config.json`.
  */
 export class BuyerStack extends Stack {
   public readonly apiUrl: string;
@@ -57,8 +58,8 @@ export class BuyerStack extends Stack {
 
   constructor(scope: Construct, id: string, props: BuyerStackProps) {
     super(scope, id, props);
-    const site = new SiteEstatico(this, 'Site');
-    const callback = `${site.url}/`;
+    const callback = `${props.frontendUrl.replace(/\/$/, '')}/`;
+    const origem = callback.slice(0, -1);
 
     // --- Cognito: sem cadastro público; usuários só por convite (admin-create-user) ---------
     this.userPool = new cognito.UserPool(this, 'Usuarios', {
@@ -191,7 +192,7 @@ export class BuyerStack extends Stack {
       createDefaultStage: false,
       defaultAuthorizer: autorizador,
       corsPreflight: {
-        allowOrigins: [site.url],
+        allowOrigins: [origem],
         allowMethods: [
           apigwv2.CorsHttpMethod.GET,
           apigwv2.CorsHttpMethod.PUT,
@@ -208,24 +209,6 @@ export class BuyerStack extends Stack {
     const estagio = estagioPadrao(this, api, { taxa: 5, rajada: 10 });
     this.apiUrl = estagio.url;
 
-    // --- Frontend: arquivos estáticos + config.json (só dados públicos) --------------------
-    new s3deploy.BucketDeployment(this, 'PublicarFrontend', {
-      destinationBucket: site.bucketSite,
-      distribution: site.distribuicao,
-      distributionPaths: ['/*'],
-      memoryLimit: 256,
-      sources: [
-        s3deploy.Source.asset(join(RAIZ_REPO, 'frontend')),
-        s3deploy.Source.jsonData('config.json', {
-          apiUrl: estagio.url,
-          cognitoDominio: dominio.baseUrl(),
-          clientId: this.cliente.userPoolClientId,
-          redirectUri: callback,
-        }),
-      ],
-    });
-    this.reconhecerBucketDeployment(site);
-
     for (const f of [worker, funcaoApi]) {
       Validations.of(f).acknowledge({
         id: 'AwsSolutions-L1',
@@ -233,54 +216,20 @@ export class BuyerStack extends Stack {
       });
     }
 
-    new CfnOutput(this, 'SiteUrl', { value: site.url, description: 'URL do frontend' });
+    new CfnOutput(this, 'FrontendUrl', { value: callback, description: 'Frontend local' });
+    // Só dados públicos: grave em frontend/config.json (README, "Frontend local").
+    new CfnOutput(this, 'FrontendConfig', {
+      value: Stack.of(this).toJsonString({
+        apiUrl: estagio.url,
+        cognitoDominio: dominio.baseUrl(),
+        clientId: this.cliente.userPoolClientId,
+        redirectUri: callback,
+      }),
+      description: 'Conteúdo do frontend/config.json',
+    });
     new CfnOutput(this, 'ApiUrl', { value: estagio.url });
     new CfnOutput(this, 'UserPoolId', { value: this.userPool.userPoolId });
     new CfnOutput(this, 'ClientId', { value: this.cliente.userPoolClientId });
     new CfnOutput(this, 'LoginUrl', { value: dominio.baseUrl() });
-  }
-
-  /** A Lambda interna do BucketDeployment é do próprio CDK; achados dela são do construct. */
-  private reconhecerBucketDeployment(site: SiteEstatico): void {
-    const provedor = this.node.children.find((c) =>
-      c.node.id.startsWith('Custom::CDKBucketDeployment'),
-    );
-    if (!provedor) return;
-    const v = Validations.of(provedor);
-    const motivoS3 =
-      'Grants padrão do BucketDeployment: lê o asset do CDK e escreve só no bucket do site.';
-    // O bucket de assets do bootstrap aparece com partição/conta/região literais ou como
-    // pseudo-parâmetros, conforme o ambiente do synth (CI sem conta, deploy com conta).
-    const conta = Token.isUnresolved(this.account) ? '<AWS::AccountId>' : this.account;
-    const regiao = Token.isUnresolved(this.region) ? '<AWS::Region>' : this.region;
-    const assets = ['aws', '<AWS::Partition>'].map(
-      (particao) => `Resource::arn:${particao}:s3:::cdk-hnb659fds-assets-${conta}-${regiao}/*`,
-    );
-    const bucketSite = this.getLogicalId(site.bucket.node.defaultChild as s3.CfnBucket);
-    for (const finding of [
-      'Action::s3:GetObject*',
-      'Action::s3:GetBucket*',
-      'Action::s3:List*',
-      'Action::s3:DeleteObject*',
-      'Action::s3:Abort*',
-      ...assets,
-      `Resource::<${bucketSite}.Arn>/*`,
-    ]) {
-      v.acknowledge({ id: `AwsSolutions-IAM5[${finding}]`, reason: motivoS3 });
-    }
-    v.acknowledge({
-      id: 'AwsSolutions-IAM5[Resource::*]',
-      reason:
-        'cloudfront:CreateInvalidation/GetInvalidation do BucketDeployment não aceitam ' +
-        'restrição útil por recurso no grant do CDK; só invalida o cache após publicar.',
-    });
-    v.acknowledge({
-      id: 'AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]',
-      reason: 'Lambda gerenciada pelo CDK (BucketDeployment) só para publicar o frontend.',
-    });
-    v.acknowledge({
-      id: 'AwsSolutions-L1',
-      reason: 'Runtime escolhido pelo CDK para a Lambda interna do BucketDeployment.',
-    });
   }
 }

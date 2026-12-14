@@ -24,6 +24,7 @@ function contexto(app: App, chave: string): string | undefined {
  * - `sellerPayTo` (obrigatório): endereço público que recebe; também é a allowlist do buyer.
  * - `bedrockModelId`: perfil de inferência fixado (padrão `global.anthropic.claude-opus-5-5`).
  * - `walletKmsKeyArn`: reusar a chave KMS da Fase 3 em vez de criar outra.
+ * - `frontendUrl`: origem do frontend local (padrão `http://localhost:5173`).
  * - `tetoPadraoUsdc`: teto por tarefa quando o usuário não mexeu nas Opções avançadas (0,05).
  * - `pularEmpacotamento=true`: não empacota as Lambdas (synth da CI, sem `uv`).
  */
@@ -52,6 +53,7 @@ export function montarAplicacao(app: App, env?: Environment): Aplicacao {
     chave: wallet.chave,
     tabela: wallet.tabela,
     rolePagamento: wallet.rolePagamento,
+    frontendUrl: contexto(app, 'frontendUrl') ?? 'http://localhost:5173',
     prefixoDominio: `logistica-x402-${Aws.ACCOUNT_ID}`,
   });
   return { seller, wallet, buyer };

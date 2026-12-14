@@ -252,7 +252,9 @@ async function enviarPedido(evento) {
 }
 
 async function iniciar() {
-  config = await (await fetch('config.json', { cache: 'no-store' })).json();
+  const resp = await fetch('config.json', { cache: 'no-store' });
+  if (!resp.ok) throw new Error('crie frontend/config.json com as saídas do deploy (README)');
+  config = await resp.json();
   $('entrar').addEventListener('click', () => void entrar());
   $('sair').addEventListener('click', sair);
   $('pedido').addEventListener('submit', (e) => void enviarPedido(e));

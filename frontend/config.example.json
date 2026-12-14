@@ -1,0 +1,6 @@
+{
+  "apiUrl": "https://abc123defg.execute-api.us-east-1.amazonaws.com/",
+  "cognitoDominio": "https://logistica-x402-123456789012.auth.us-east-1.amazoncognito.com",
+  "clientId": "exemplo0000000000000000000",
+  "redirectUri": "http://localhost:5173/"
+}
