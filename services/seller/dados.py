@@ -31,6 +31,11 @@ CIDADES: Final[dict[str, str]] = {
     "POA": "Porto Alegre/RS",
     "REC": "Recife/PE",
     "MAO": "Manaus/AM",
+    # Cidades acrescentadas depois das evidências registradas (dados de exemplo, fictícios).
+    "FOR": "Fortaleza/CE",
+    "SSA": "Salvador/BA",
+    "BSB": "Brasília/DF",
+    "FLN": "Florianópolis/SC",
 }
 
 
@@ -55,8 +60,26 @@ ROTAS: Final[dict[str, Rota]] = {
         Rota("SAO", "REC", 2660),
         Rota("SAO", "MAO", 3880),
         Rota("RIO", "BHZ", 440),
+        # Rotas acrescentadas depois das evidências registradas (dados de exemplo, fictícios).
+        # As 7 de cima ficam intactas: testes, cenários e KPI dependem delas.
+        Rota("SAO", "FOR", 3010),
+        Rota("SAO", "SSA", 1960),
+        Rota("SAO", "BSB", 1015),
+        Rota("SAO", "FLN", 700),
+        Rota("RIO", "FOR", 2800),
+        Rota("RIO", "SSA", 1650),
+        Rota("REC", "FOR", 800),
+        Rota("FOR", "REC", 800),
+        Rota("BHZ", "BSB", 740),
+        Rota("CWB", "POA", 710),
+        Rota("CWB", "FLN", 300),
     )
 }
+
+ROTAS_ORIGINAIS: Final = frozenset(
+    {"SAO-RIO", "SAO-BHZ", "SAO-CWB", "SAO-POA", "SAO-REC", "SAO-MAO", "RIO-BHZ"}
+)
+"""Rotas das evidências registradas (cenários, KPI, README). Não mudar seus dados."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,7 +124,10 @@ ECONOMICAS: Final[tuple[TransportadoraEconomica, ...]] = (
         brl_por_kg=Decimal("0.80"),
         km_por_dia=600,
         dias_manuseio=1,
-        rotas=frozenset({"SAO-RIO", "SAO-BHZ", "SAO-CWB", "SAO-POA", "RIO-BHZ"}),
+        rotas=frozenset(
+            {"SAO-RIO", "SAO-BHZ", "SAO-CWB", "SAO-POA", "RIO-BHZ"}
+            | {"SAO-BSB", "SAO-FLN", "BHZ-BSB", "CWB-POA", "CWB-FLN"}
+        ),
     ),
     TransportadoraEconomica(
         nome="Cargas Jequitibá",
@@ -110,7 +136,10 @@ ECONOMICAS: Final[tuple[TransportadoraEconomica, ...]] = (
         brl_por_kg=Decimal("1.05"),
         km_por_dia=400,
         dias_manuseio=2,
-        rotas=frozenset({"SAO-RIO", "SAO-BHZ", "SAO-REC", "SAO-MAO", "RIO-BHZ"}),
+        rotas=frozenset(
+            {"SAO-RIO", "SAO-BHZ", "SAO-REC", "SAO-MAO", "RIO-BHZ"}
+            | {"SAO-FOR", "SAO-SSA", "SAO-BSB", "RIO-FOR", "RIO-SSA", "REC-FOR", "FOR-REC"}
+        ),
     ),
 )
 
@@ -123,7 +152,10 @@ EXPRESSAS: Final[tuple[TransportadoraExpressa, ...]] = (
         km_por_hora=70,
         horas_manuseio=4,
         coleta=(time(8, 0), time(12, 0)),
-        rotas=frozenset({"SAO-RIO", "SAO-BHZ", "SAO-CWB", "SAO-POA", "RIO-BHZ"}),
+        rotas=frozenset(
+            {"SAO-RIO", "SAO-BHZ", "SAO-CWB", "SAO-POA", "RIO-BHZ"}
+            | {"SAO-BSB", "SAO-FLN", "BHZ-BSB", "CWB-POA", "CWB-FLN", "REC-FOR", "FOR-REC"}
+        ),
     ),
     TransportadoraExpressa(
         nome="Expresso Gavião",
@@ -133,7 +165,7 @@ EXPRESSAS: Final[tuple[TransportadoraExpressa, ...]] = (
         km_por_hora=60,
         horas_manuseio=6,
         coleta=(time(13, 0), time(17, 0)),
-        rotas=frozenset({"SAO-RIO", "SAO-BHZ", "SAO-CWB"}),
+        rotas=frozenset({"SAO-RIO", "SAO-BHZ", "SAO-CWB"} | {"SAO-BSB", "SAO-FLN", "CWB-FLN"}),
     ),
 )
 
@@ -164,6 +196,40 @@ PONTUALIDADE: Final[dict[tuple[str, str], tuple[Decimal, int]]] = {
     ("Expresso Gavião", "SAO-RIO"): (Decimal("89.7"), 1870),
     ("Expresso Gavião", "SAO-BHZ"): (Decimal("91.8"), 940),
     ("Expresso Gavião", "SAO-CWB"): (Decimal("90.5"), 1015),
+    # Rotas acrescentadas depois das evidências registradas (dados de exemplo, fictícios).
+    ("Transportadora Ipê", "SAO-FOR"): (Decimal("74.6"), 188),
+    ("Transportadora Ipê", "SAO-SSA"): (Decimal("80.2"), 296),
+    ("Transportadora Ipê", "SAO-BSB"): (Decimal("86.4"), 512),
+    ("Transportadora Ipê", "SAO-FLN"): (Decimal("89.3"), 433),
+    ("Transportadora Ipê", "RIO-FOR"): (Decimal("73.9"), 121),
+    ("Transportadora Ipê", "RIO-SSA"): (Decimal("78.8"), 204),
+    ("Transportadora Ipê", "REC-FOR"): (Decimal("87.5"), 167),
+    ("Transportadora Ipê", "FOR-REC"): (Decimal("86.8"), 154),
+    ("Transportadora Ipê", "BHZ-BSB"): (Decimal("88.1"), 279),
+    ("Transportadora Ipê", "CWB-POA"): (Decimal("90.6"), 341),
+    ("Transportadora Ipê", "CWB-FLN"): (Decimal("92.0"), 305),
+    ("Rodoviário Araucária", "SAO-BSB"): (Decimal("87.9"), 466),
+    ("Rodoviário Araucária", "SAO-FLN"): (Decimal("94.1"), 618),
+    ("Rodoviário Araucária", "BHZ-BSB"): (Decimal("84.3"), 233),
+    ("Rodoviário Araucária", "CWB-POA"): (Decimal("93.0"), 529),
+    ("Rodoviário Araucária", "CWB-FLN"): (Decimal("95.2"), 487),
+    ("Cargas Jequitibá", "SAO-FOR"): (Decimal("82.7"), 236),
+    ("Cargas Jequitibá", "SAO-SSA"): (Decimal("84.0"), 402),
+    ("Cargas Jequitibá", "SAO-BSB"): (Decimal("79.6"), 358),
+    ("Cargas Jequitibá", "RIO-FOR"): (Decimal("81.9"), 174),
+    ("Cargas Jequitibá", "RIO-SSA"): (Decimal("83.4"), 269),
+    ("Cargas Jequitibá", "REC-FOR"): (Decimal("85.6"), 311),
+    ("Cargas Jequitibá", "FOR-REC"): (Decimal("84.9"), 288),
+    ("Expresso Colibri", "SAO-BSB"): (Decimal("95.7"), 742),
+    ("Expresso Colibri", "SAO-FLN"): (Decimal("96.2"), 655),
+    ("Expresso Colibri", "BHZ-BSB"): (Decimal("94.8"), 318),
+    ("Expresso Colibri", "CWB-POA"): (Decimal("95.0"), 402),
+    ("Expresso Colibri", "CWB-FLN"): (Decimal("97.1"), 377),
+    ("Expresso Colibri", "REC-FOR"): (Decimal("93.4"), 205),
+    ("Expresso Colibri", "FOR-REC"): (Decimal("92.8"), 197),
+    ("Expresso Gavião", "SAO-BSB"): (Decimal("90.9"), 581),
+    ("Expresso Gavião", "SAO-FLN"): (Decimal("91.4"), 536),
+    ("Expresso Gavião", "CWB-FLN"): (Decimal("92.6"), 344),
 }
 
 

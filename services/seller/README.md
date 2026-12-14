@@ -11,7 +11,8 @@ API vendedora (FastAPI + middleware x402 v2) com as rotas pagas da trilha Logís
 | `GET /health` | grátis | `{status: "ok"}` |
 
 Corpo das cotações: `{"origem": "SAO", "destino": "RIO", "peso_kg": 10, "volume_m3": 0.05}`
-(expressa aceita também `"data_coleta": "AAAA-MM-DD"`). Cidades: `SAO, RIO, BHZ, CWB, POA, REC, MAO`.
+(expressa aceita também `"data_coleta": "AAAA-MM-DD"`). Cidades: `SAO, RIO, BHZ, CWB, POA, REC, MAO, FOR, SSA, BSB, FLN`
+(rotas e cobertura no [README da raiz](../../README.md#cidades-e-rotas-do-seller)).
 
 - Preços das consultas vêm de `packages/logistica_core/catalogo.py`, o mesmo catálogo que o buyer usa para validar o 402.
 - Rota fora da cobertura ou pedido inválido devolvem 404/422 **e o pagamento não é liquidado** (o middleware cancela).
