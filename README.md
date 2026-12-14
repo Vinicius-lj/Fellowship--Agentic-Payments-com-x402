@@ -294,7 +294,23 @@ Para remover: `cd infra && npx cdk destroy --all` (a chave KMS criada pela stack
 
 ### Evidência: deploy na AWS (Fase 4)
 
-_A preencher depois do deploy manual: URLs, saídas do teste 401/200 e as transações dos cenários na nuvem._
+Deploy manual em `us-east-1` em 14/12/2026, reaproveitando a chave KMS da Fase 3 (carteira
+`0x549c760167b3303F2e0961c8A24538f551EC57d1`). API do buyer: `https://7ybiou1dfi.execute-api.us-east-1.amazonaws.com/`.
+
+| Teste | Resultado |
+|---|---|
+| Seller `GET /catalogo` | 200, rede `eip155:84532`, ativo USDC Sepolia, `payTo` `0xE655…9CA8` |
+| Seller `POST /rede-economica/cotacoes` sem pagamento | **402** |
+| Buyer sem token: `GET`/`PUT /config`, `POST /tarefas`, `GET /tarefas/{id}` | **401** (`Unauthorized`); itens no ledger: 2 antes e 2 depois |
+| Buyer com usuário convidado: `GET /config` e `PUT /config` (0,05) | **200** |
+| `POST /tarefas` (SAO → CWB até 18/12 12h, tolerância R$ 10) e `GET /tarefas/{id}` | **202** e **200**: `concluida` em ~16 s, teto 0,05, gasto 0,05, sem bloqueios |
+| `POST /tarefas` com `"teto":"9"` no corpo | **400** `pedido_invalido` (`verifique: teto`), nada criado |
+
+Resultado da tarefa `tarefa-beeae671734249ea9e67662555125af7`: Rodoviário Araucária (R$ 52,40, entrega 16/12 18h),
+R$ 2,45 mais cara que a Ipê, mas a pontualidade (93,6% vs 90,1%) mudou a escolha. Transações na Base Sepolia:
+econômica [`0x118c3766…48ff`](https://sepolia.basescan.org/tx/0x118c376654c7296baeffc32445f9bcf020be072ffa2d33cf24eb42c0a41e48ff),
+pontualidade [`0xd3e97dca…5a0a`](https://sepolia.basescan.org/tx/0xd3e97dcae1a0bd0248bd68a8c4c661187b1ac0320fb63f26610aea80faa05a0a),
+pontualidade [`0xd5b1ee7f…ca19`](https://sepolia.basescan.org/tx/0xd5b1ee7fbb76a65f24ff7e0c07611e08ed3d0ff28d5ba9dc934818026864ca19).
 
 ## Deploy
 
