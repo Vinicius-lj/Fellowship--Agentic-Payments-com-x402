@@ -128,6 +128,17 @@ Cada execução imprime a escolha, o motivo, o dado pago decisivo e o **total ga
 cada transação no BaseScan e os bloqueios. As compras ficam em `evidencias/compras-buyer.jsonl` (só dados públicos).
 `--teto 0` desativa compras. Sem AWS, `--carteira efemera` usa uma carteira só em memória (desenvolvimento).
 
+### Evidência: três cenários na Base Sepolia (Fase 3)
+
+Carteira do buyer no KMS: `0x549c760167b3303F2e0961c8A24538f551EC57d1`. Pedido SAO → CWB, coleta 14/12, entrega até
+18/12 12h, tolerância R$ 10.
+
+| Cenário | Teto | Gasto | Resultado | Transações |
+|---|---:|---:|---|---|
+| Compra útil | 0,05 | 0,05 | Rodoviário Araucária (R$ 52,40): pontualidade 93,6% vs 90,1% da Ipê mudou a escolha | econômica [`0x51d048d8…2f8b`](https://sepolia.basescan.org/tx/0x51d048d830912b303ef6d0102a49274537ca8c572fcdb5b9e9feaa2bab4f2a8b), pontualidade [`0x29d35d08…3fd1`](https://sepolia.basescan.org/tx/0x29d35d08159ecb7e858b9ba055b01b0944e057b4468d78eaf39125b97d2f3fd1), pontualidade [`0x25ef6439…a5da`](https://sepolia.basescan.org/tx/0x25ef64394328ded3760099f93e79a69761045850e284efa0919d8e773ddda5da) |
+| Teto insuficiente | 0,03 | 0,03 | 2ª pontualidade **bloqueada antes de assinar** (disponível 0 < 0,02); fica com a Transportadora Ipê (R$ 49,95), a mais barata | econômica [`0xc8222742…f814`](https://sepolia.basescan.org/tx/0xc8222742e644635d6ca3956b713f6cf28f9869a337f781266ea8ba6a845af814), pontualidade [`0x3766d48e…9447`](https://sepolia.basescan.org/tx/0x3766d48ee729f6bd1e401d282793fac8f5ef44a85ddc71b58f8f94863fd79447) |
+| Dados grátis bastam | 0,05 | 0 | SAO → POA até 15/12 18h: só o Expresso Colibri chega a tempo pelo catálogo | nenhuma |
+
 Modo agente (Strands + Bedrock, mesmo WalletGuard): habilite o modelo no console do Bedrock e rode
 `uv run python -m buyer pedir --modo agente --teto 0.05 "SAO para CWB, 10 kg, até sexta 12h, aceito R$ 10 a mais"`.
 O id do modelo vem de `BUYER_BEDROCK_MODEL_ID` (padrão `global.anthropic.claude-opus-5-5`).
