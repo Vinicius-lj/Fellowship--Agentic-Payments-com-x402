@@ -30,12 +30,23 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: infra/package-lock.json
+          cache-dependency-path: |
+            infra/package-lock.json
+            frontend/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Site local (frontend/): mesmo portão, com deps só de desenvolvimento (vitest + jsdom, eslint).
+      - run: npm ci --ignore-scripts
+        working-directory: frontend
+      - run: npm run format:check
+        working-directory: frontend
+      - run: npm run lint
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
 
   quality-python:
     name: quality-python
