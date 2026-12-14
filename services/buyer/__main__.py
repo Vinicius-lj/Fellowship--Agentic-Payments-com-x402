@@ -5,6 +5,7 @@ Exemplos (seller rodando em outro terminal):
     uv run python -m buyer pedir --teto 0.05 --origem SAO --destino CWB \\
         --prazo 2026-12-18T12:00 --tolerancia-brl 10 "entregar até sexta 12h"
     uv run python -m buyer pedir --modo agente "SAO->CWB, 10 kg, até sexta 12h, +R$ 10 ok"
+    BUYER_ACCESS_TOKEN=... uv run python -m buyer cenarios-aws --api https://...amazonaws.com/
 """
 
 import argparse
@@ -22,11 +23,13 @@ from eth_account import Account
 from eth_account.signers.local import LocalAccount
 from x402.mechanisms.evm import ClientEvmSigner, EthAccountSigner
 
+from buyer import cenarios_aws
 from buyer.config import ConfigBuyer, ConfigBuyerInvalidaError, teto_atomico
 from buyer.estrategia import Decisao, decidir, descrever
 from buyer.guarda import WalletGuard
 from buyer.kms import KmsEvmSigner, KmsSignerError
 from buyer.orcamento import Ledger, LedgerDynamo, LedgerMemoria
+from buyer.pagador import EXPLORADOR_TX as EXPLORADOR
 from buyer.pagador import Pagador
 from buyer.pedido import FUSO_BRT, Pedido
 from buyer.sessao import Resumo, Sessao
@@ -167,7 +170,37 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--prazo", help="AAAA-MM-DDTHH:MM, horário de Brasília")
     c.add_argument("--data-coleta", help="AAAA-MM-DD (padrão: hoje)")
     c.add_argument("--tolerancia-brl", default="0")
+
+    a = sub.add_parser(
+        "cenarios-aws", help="roda os cenários do desafio na API do buyer publicada na AWS"
+    )
+    a.add_argument("--api", required=True, help="saída ApiUrl da stack LogisticaX402Buyer")
+    a.add_argument("--cenario", action="append", help="id do cenário (padrão: todos)")
+    a.add_argument("--saida", type=Path, default=cenarios_aws.SAIDA_PADRAO)
     return p
+
+
+def cmd_cenarios_aws(
+    args: argparse.Namespace, transporte: httpx.BaseTransport | None = None
+) -> int:
+    token = cenarios_aws.token_do_ambiente()
+    try:
+        with cenarios_aws.cliente_http(args.api, token, transporte) as http:
+            execucoes = cenarios_aws.rodar(cenarios_aws.ClienteBuyer(http), args.cenario)
+    except httpx.HTTPError as e:  # só o tipo: a mensagem pode trazer a URL com dados do pedido
+        print(f"Falha ao falar com a API do buyer: {type(e).__name__}", file=sys.stderr)
+        return 1
+    print(cenarios_aws.tabela(execucoes))
+    for ex in execucoes:
+        print(f"\n[{ex.cenario}] tarefa {ex.tarefa_id} · {ex.status} em {ex.segundos} s")
+        for chave, valor in (ex.resultado or {}).items():
+            if chave != "compras" and valor:
+                print(f"  {chave}: {valor}")
+        for c in ex.compras:
+            print(f"  compra {c['oferta']} {c['valor_usdc']} USDC -> {EXPLORADOR}{c['transacao']}")
+    cenarios_aws.gravar(execucoes, args.saida)
+    print(f"\nEvidências (só dados públicos) em {args.saida}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -175,6 +208,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
         config = ConfigBuyer.do_ambiente()
+        if args.comando == "cenarios-aws":
+            return cmd_cenarios_aws(args)
         if args.comando == "endereco":
             print(signer_kms(args.kms_key_id or config.kms_key_id).address)
             return 0
@@ -187,6 +222,9 @@ def main(argv: list[str] | None = None) -> int:
     except (ConfigBuyerInvalidaError, KmsSignerError, ValueError) as e:
         print(f"Erro: {e}", file=sys.stderr)
         return 2
+    except cenarios_aws.ErroApiError as e:
+        print(f"API do buyer: {e} (token expirado? rode o passo do token de novo)", file=sys.stderr)
+        return 1
     except httpx.HTTPError as e:
         print(f"Falha ao falar com o seller: {e}", file=sys.stderr)
         return 1

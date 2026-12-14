@@ -14,18 +14,33 @@ ledger) valem igualmente para os dois modos.
 5. A resposta traz escolha, motivo, dado pago decisivo e o total gasto (lido do ledger).
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from buyer.pedido import FUSO_BRT, Pedido
-from buyer.sessao import ResultadoConsulta, Sessao
+from buyer.sessao import ResultadoConsulta
 
 MAX_CONSULTAS_PONTUALIDADE = 2
 FIM_PRIMEIRA_JANELA_EXPRESSA = time(12, 0)
 
 Rede = Literal["rede-economica", "rede-expressa"]
+
+
+class FonteDeInformacao(Protocol):
+    """O que a estratégia usa da sessão: catálogo grátis e compra por nome de oferta.
+
+    ``Sessao`` (x402 real, com WalletGuard e ledger) implementa; o simulador de KPI (``econ``)
+    também, para rodar exatamente estas regras em N casos sem gastar USDC.
+    """
+
+    async def ler_catalogo(self) -> dict[str, Any]: ...
+
+    async def comprar_informacao(
+        self, id_oferta: str, parametros: Mapping[str, Any]
+    ) -> ResultadoConsulta: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,7 +94,7 @@ def _opcoes(pedido: Pedido, r: ResultadoConsulta) -> list[Opcao]:
     return [o for o in saida if o.entrega is not None and o.entrega <= pedido.prazo_limite]
 
 
-async def decidir(pedido: Pedido, sessao: Sessao) -> Decisao:
+async def decidir(pedido: Pedido, sessao: FonteDeInformacao) -> Decisao:
     obs: list[str] = []
     catalogo = await sessao.ler_catalogo()
     econ = _cobertura(catalogo, "rede-economica", pedido.rota)

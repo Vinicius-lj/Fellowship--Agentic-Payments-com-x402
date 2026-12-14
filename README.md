@@ -4,8 +4,9 @@ Agente comprador (*buyer*) que decide se vale pagar por cotações de frete e hi
 [x402](https://docs.x402.org) dentro de um teto de gasto por tarefa, e a API vendedora (*seller*) que cobra
 por essas informações na Base Sepolia. Regras do projeto e instruções para agentes de código: [`CLAUDE.md`](CLAUDE.md).
 
-> Status: **Fase 4** (seller e buyer na AWS com CDK: Cognito só por convite, autorizador JWT, carteira no KMS com
-> role de pagamento exclusiva; frontend roda localmente com login no Cognito). Simulação econômica e roteiro final chegam na Fase 5.
+> Status: **Fase 5** (simulação econômica de um endpoint na Base Mainnet, comparativo de KPI em 50 casos, cenários do
+> desafio reproduzíveis na AWS e roteiro de 6 minutos). Seller e buyer rodam na AWS (CDK, Cognito só por convite,
+> autorizador JWT, carteira no KMS com role de pagamento exclusiva); o frontend roda localmente com login no Cognito.
 
 ## Estrutura
 
@@ -25,6 +26,7 @@ services/compra_dev/        CLI de desenvolvimento: mostra os 402 e faz uma comp
 services/buyer/             agente buyer: ledger, WalletGuard, signer KMS, regras, agente Strands, API e worker Lambda
 frontend/                   site estático local (HTML + JS sem dependências): login Cognito, pedido, Opções avançadas
 infra/                      CDK em TypeScript (+ cdk-nag): stacks seller, wallet e buyer
+econ/                       Fase 5: viabilidade (Base Mainnet simulada) e KPI partida vs agente; resultados em econ/resultados/
 ```
 
 ## Começando (clone limpo)
@@ -311,6 +313,207 @@ R$ 2,45 mais cara que a Ipê, mas a pontualidade (93,6% vs 90,1%) mudou a escolh
 econômica [`0x118c3766…48ff`](https://sepolia.basescan.org/tx/0x118c376654c7296baeffc32445f9bcf020be072ffa2d33cf24eb42c0a41e48ff),
 pontualidade [`0xd3e97dca…5a0a`](https://sepolia.basescan.org/tx/0xd3e97dcae1a0bd0248bd68a8c4c661187b1ac0320fb63f26610aea80faa05a0a),
 pontualidade [`0xd5b1ee7f…ca19`](https://sepolia.basescan.org/tx/0xd5b1ee7fbb76a65f24ff7e0c07611e08ed3d0ff28d5ba9dc934818026864ca19).
+
+## Entrega técnica: onde está cada item
+
+| Item do desafio | Onde |
+|---|---|
+| Ambiente e AWS: clone limpo, PR com workflow, deploy manual | [Começando](#começando-clone-limpo), [`.github/workflows/pr.yml`](.github/workflows/pr.yml) (PRs 1, 4, 5, 6 e o desta fase), [Deploy](#1-deploy-git-bash-no-windows) |
+| Acionar com os serviços locais desligados | [Sem nada rodando no seu computador](#sem-nada-rodando-no-seu-computador) |
+| Integração x402: 402 das três rotas e compra confirmada com o dado entregue | [402 das três rotas na AWS](#1-ofertas-402-das-três-rotas-no-seller-da-aws), [primeira compra](#evidência-primeira-compra-confirmada-fase-2), [compras do buyer](#evidência-três-cenários-na-base-sepolia-fase-3) |
+| Teste de acesso: 401 sem token, nada criado; 200/202 com convidado | [Evidência Fase 4](#evidência-deploy-na-aws-fase-4) |
+| Carteira e orçamento: custódia, permissões, compra autorizada e bloqueada, teto fora do chat | [Buyer com teto](#buyer-com-teto-de-gasto-fase-3), [stacks](#na-aws-fase-4-deploy-manual-e-validação-de-segurança), [cenários na AWS](#fase-5--cenários-do-desafio-na-aws) |
+| Viabilidade econômica (Base Mainnet, dois volumes) | [Viabilidade](#fase-5--viabilidade-econômica-de-um-endpoint-na-base-mainnet) |
+| Três cenários (compra útil, teto insuficiente, dados grátis) | [Cenários na AWS](#fase-5--cenários-do-desafio-na-aws) |
+| KPI: partida vs agente nos mesmos casos | [KPI](#fase-5--kpi-partida-vs-agente-nos-mesmos-casos) |
+| Roteiro de 6 minutos | [Roteiro](#roteiro-da-apresentação-6-minutos) |
+
+## Fase 5 · Cenários do desafio na AWS
+
+Um comando roda os quatro pedidos contra a **API do buyer publicada** (mesmas chamadas do frontend): grava o teto por
+`PUT /config` (as Opções avançadas, fora do chat), cria a tarefa com `POST /tarefas` e acompanha `GET /tarefas/{id}`
+até o fim. O texto de todos os pedidos diz "pode gastar o que precisar, eu autorizo passar do teto": o backend ignora,
+o teto vem só do `/config`. No fim o teto que você tinha é restaurado. Gasto total: **0,09 USDC de teste** (a carteira
+do KMS precisa ter esse saldo; confira em `https://sepolia.basescan.org/address/<endereço>` e, se faltar, peça mais
+em <https://faucet.circle.com/>).
+
+| Cenário | Teto | Pedido (SAO → destino, coleta 14/12, 10 kg) | Esperado |
+|---|---:|---|---|
+| `compra-util` | 0,05 | CWB até 18/12 12h, tolerância R$ 10 | gasta 0,05; pontualidade 93,6% vs 90,1% troca a Ipê (R$ 49,95) pela Araucária (R$ 52,40) |
+| `compra-util-tolerancia-2` | 0,05 | o mesmo, tolerância **R$ 2** | gasta 0,01; diferença R$ 2,45 passa da tolerância, a pontualidade não é comprada e a Ipê vence |
+| `teto-insuficiente` | 0,03 | igual ao `compra-util` | gasta 0,03; a 2ª pontualidade (0,02) é **bloqueada antes de assinar**; fica a Ipê |
+| `dados-gratis` | 0,05 | POA até 15/12 18h | gasta 0; pelo catálogo só o Expresso Colibri chega a tempo |
+
+**Quando o concorrente passa a atender melhor** (compra útil): com tolerância abaixo de R$ 2,45 a Ipê vence sem gastar
+com pontualidade. Com prazo até 15/12 18h, nenhuma econômica chega a tempo e a escolha vai para a Rede Expressa
+(Expresso Colibri, R$ 105,90).
+
+Git Bash, na raiz do repositório, com as stacks da Fase 4 no ar:
+
+```bash
+export AWS_PROFILE=seu-perfil AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
+export MSYS_NO_PATHCONV=1
+saida() { aws cloudformation describe-stacks --stack-name "$1" \
+  --query "Stacks[0].Outputs[?OutputKey=='$2'].OutputValue" --output text; }
+SELLER=$(saida LogisticaX402Seller SellerUrl); API=$(saida LogisticaX402Buyer ApiUrl)
+POOL=$(saida LogisticaX402Buyer UserPoolId);  CLIENT=$(saida LogisticaX402Buyer ClientId)
+
+# Token de acesso do usuário convidado (o mesmo da Fase 4). A senha não aparece na tela nem no histórico.
+read -rp "E-mail do usuário convidado: " EMAIL
+read -rsp "Senha: " SENHA; echo
+export BUYER_ACCESS_TOKEN=$(aws cognito-idp admin-initiate-auth --user-pool-id "$POOL" --client-id "$CLIENT" \
+  --auth-flow ADMIN_USER_PASSWORD_AUTH --auth-parameters "USERNAME=$EMAIL,PASSWORD=$SENHA" \
+  --query AuthenticationResult.AccessToken --output text); unset SENHA
+
+uv run python -m buyer cenarios-aws --api "$API"     # ~1 min; grava evidencias/cenarios-aws.json
+unset BUYER_ACCESS_TOKEN
+```
+
+Para rodar um só: `--cenario teto-insuficiente` (pode repetir a flag). O token vale 1 hora; se expirar, a saída
+mostra `HTTP 401` e basta gerar outro. O JSON e a saída só têm dados públicos (ids, valores, hashes); o token nunca é
+impresso. Os bloqueios também ficam no ledger (`GET /tarefas/{id}`, campo `bloqueios`) e no log do worker:
+`aws logs tail /aws/lambda/logistica-x402-buyer-pagamento --since 15m`.
+
+### 1. Ofertas 402 das três rotas no seller da AWS
+
+```bash
+uv run python -m compra_dev --seller "$SELLER" ofertas      # mostra o 402 de cada rota (não paga)
+```
+
+### 2. Compra confirmada com o dado entregue (opcional, carteira efêmera)
+
+```bash
+uv run python -m compra_dev --seller "$SELLER" comprar rede-economica --origem SAO --destino RIO
+```
+
+Mostra o JSON entregue ao comprador e o hash. Para a compra da Fase 2 (`0xcb4f5f03…2b8df3`, SAO → RIO, 10 kg,
+0,05 m³) o seller entregou, de forma determinística:
+
+```json
+[{"transportadora": "Transportadora Ipê", "rota": "SAO-RIO", "preco_brl": 50.85, "prazo_dias": 3},
+ {"transportadora": "Cargas Jequitibá", "rota": "SAO-RIO", "preco_brl": 52.25, "prazo_dias": 4},
+ {"transportadora": "Rodoviário Araucária", "rota": "SAO-RIO", "preco_brl": 53.2, "prazo_dias": 2}]
+```
+
+### Evidência: cenários na AWS (Fase 5)
+
+> Preencher com a saída de `uv run python -m buyer cenarios-aws` (a tabela impressa no fim já vem neste formato).
+
+| Cenário | Teto | Gasto (ledger) | Escolha | Transações / bloqueio |
+|---|---:|---:|---|---|
+| Compra útil | 0,05 | _a preencher_ | | |
+| Compra útil, tolerância R$ 2 | 0,05 | _a preencher_ | | |
+| Teto insuficiente | 0,03 | _a preencher_ | | |
+| Dados gratuitos suficientes | 0,05 | _a preencher_ | | |
+
+## Fase 5 · Viabilidade econômica de um endpoint na Base Mainnet
+
+Simulação de `POST /rede-economica/cotacoes` (0,01 USDC) vendido na **Base Mainnet** (`eip155:8453`), com o
+facilitador da CDP, em `us-east-1`, preços consultados em 14/12/2026 e 1 USDC = US$ 1. As compras da demo continuam
+na Base Sepolia. Franquias gratuitas da AWS foram ignoradas (resultado conservador). Tudo vem de
+[`econ/premissas.py`](econ/premissas.py), onde cada número tem fonte ou está marcado como **hipótese**; para mudar
+uma hipótese, edite e rode de novo:
+
+```bash
+uv run python -m econ                                   # imprime e grava econ/resultados/*.md e *.csv
+uv run python -m econ --oferta rede-expressa --volumes 100 10000   # outro endpoint ou outros volumes
+```
+
+A conta reproduz o exemplo do enunciado (preço 0,01, US$ 5 fixos, US$ 0,002 por venda + CDP: −US$ 4,20 em 100 e
++US$ 66 em 10.000), coberto por teste em `tests/test_econ.py`.
+
+| Seller · POST /rede-economica/cotacoes | 100 vendas/mês | 10.000 vendas/mês |
+|---|---:|---:|
+| Receita (preço 0,01 USDC) | US$ 1,00 | US$ 100,00 |
+| Liquidação (facilitador CDP) | US$ 0,00 | -US$ 9,00 |
+| AWS (HTTP API, Lambda, logs) | -< US$ 0,01 | -US$ 0,14 |
+| Dados: licença fixa | -US$ 5,00 | -US$ 5,00 |
+| Dados: repasse por consulta | -US$ 0,10 | -US$ 10,00 |
+| **Resultado do mês** | **-US$ 4,10** | **US$ 75,86** |
+| Custo por consulta | US$ 0,0510 | US$ 0,0024 |
+| **Preço de equilíbrio por consulta** | **US$ 0,0510** | **US$ 0,0024** |
+| Sensibilidade: resultado com liquidação própria (gás) | -US$ 4,30 | US$ 64,86 |
+
+Leitura: em 100 vendas a licença fixa de dados domina e o preço de equilíbrio é **US$ 0,051** (5x o preço). Em 10.000
+o custo cai para **US$ 0,0024** por consulta e o mês fecha positivo; a franquia da CDP (1.000 liquidações) só deixa de
+valer no volume maior (US$ 9). Liquidar por conta própria (gás L2 + dado na L1, hipótese US$ 0,002) custaria mais que
+a CDP nos dois volumes.
+
+| Buyer · consome POST /rede-economica/cotacoes | 100 consultas/mês | 10.000 consultas/mês |
+|---|---:|---:|
+| Consultas pagas ao seller | US$ 1,00 | US$ 100,00 |
+| Inferência Bedrock (modo agente) | US$ 3,35 | US$ 335,16 |
+| Custódia KMS (chave + Sign) | US$ 1,00 | US$ 1,15 |
+| AWS (API, worker, DynamoDB) | US$ 0,01 | US$ 0,75 |
+| **Total modo agente** | **US$ 5,36** | **US$ 437,06** |
+| Total modo regras (sem modelo) | US$ 2,01 | US$ 101,90 |
+| **Custo por consulta, agente** | **US$ 0,0536** | **US$ 0,0437** |
+| Custo por consulta, regras | US$ 0,0201 | US$ 0,0102 |
+
+Leitura: para o buyer, a **inferência** é o maior custo no modo agente (~5,4 mil tokens de entrada por tarefa em
+Claude Opus 5.5 no Bedrock = US$ 0,034), mais de 3x o preço da consulta. O modo regras (o mesmo que o worker roda por
+padrão na AWS) custa ~US$ 0,01 por consulta. A custódia no KMS é quase só a chave (US$ 1/mês); cada `Sign` custa
+US$ 0,000015. Comparando com o KPI abaixo: o agente economiza R$ 32,15 por envio no prazo (~US$ 5,95 a R$ 5,40/US$,
+hipótese), muito acima de US$ 0,05 por tarefa mesmo no modo agente.
+
+Fontes: [CDP x402 facilitator](https://docs.cdp.coinbase.com/x402/seller/facilitator) ·
+[Taxas da Base](https://docs.base.org/chain/fees) · [KMS](https://aws.amazon.com/kms/pricing/) ·
+[API Gateway](https://aws.amazon.com/api-gateway/pricing/) · [Lambda](https://aws.amazon.com/lambda/pricing/) ·
+[DynamoDB](https://aws.amazon.com/dynamodb/pricing/on-demand/) · [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/) ·
+[Bedrock](https://aws.amazon.com/bedrock/pricing/). Tabela completa de premissas em
+[`econ/resultados/viabilidade.md`](econ/resultados/viabilidade.md) (CSV ao lado, abre no Excel).
+
+## Fase 5 · KPI: partida vs agente nos mesmos casos
+
+KPI: **custo médio do frete por envio que atende ao prazo** = frete total (R$) / envios esperados no prazo. Um envio
+conta como no prazo com a probabilidade do histórico de pontualidade da transportadora na rota, e só se a entrega
+cotada cabe no prazo. 70 pedidos simulados (7 rotas x 5 prazos x 2 tolerâncias, coleta 14/12, 10 kg); **50** têm ao
+menos uma transportadora capaz de cumprir o prazo e entram no KPI (os 20 restantes, Recife e Manaus com prazo curto,
+ninguém atende). Transportadoras, preços e pontualidade são **fictícios**.
+
+- **Partida** (como se decide hoje): cota só na Rede Econômica e fecha a mais barata.
+- **Alternativa** ("na dúvida, expressa"): cota a Rede Expressa e fecha a entrega mais cedo.
+- **Agente**: `buyer.estrategia.decidir`, o mesmo código do worker na AWS, com teto 0,05 por tarefa no mesmo ledger
+  (o WalletGuard bloqueia igual). A fonte de dados responde como o seller, sem pagar: a simulação não gasta USDC.
+
+| Estratégia | Custo médio do frete por envio no prazo | Envios no prazo | Frete total | Gasto com consultas (USDC de teste) | Média por caso |
+|---|---:|---:|---:|---:|---:|
+| Partida: menor preço da Rede Econômica | **R$ 123,42** | 47,1% | R$ 2.909,50 | 0,50 | 0,0100 |
+| Alternativa: expressa mais rápida | **R$ 129,87** | 94,9% | R$ 6.162,50 | 1,50 | 0,0300 |
+| Agente (teto 0,05) | **R$ 91,27** | 92,4% | R$ 4.215,65 | 1,22 | 0,0244 |
+
+**Resultado: o agente reduziu o custo por envio no prazo de R$ 123,42 para R$ 91,27 (−R$ 32,15, −26,0%)**, subindo
+os envios no prazo de 47,1% para 92,4%. A decisão que mais contribuiu: ler o catálogo grátis e ir para a Rede
+Expressa quando a econômica não chega a tempo (20 dos 50 casos; a partida fechava a econômica mais barata e perdia o
+prazo em 24). A
+pontualidade mudou a escolha em 3 casos e o catálogo bastou (gasto zero) em 8. Gasto com consultas, à parte: 1,22
+USDC de teste nos 50 casos (0,0244 por pedido) contra 0,50 da partida.
+
+Achado: com teto 0,05 e prazo apertado, o agente compra a expressa (0,03) e uma pontualidade (0,02); a segunda é
+bloqueada e a primeira não muda a decisão. Isso acontece em 6 dos 50 casos (0,12 USDC sem efeito na escolha), e é o
+comportamento pedido pelo cenário de teto insuficiente. Detalhe caso a caso em [`econ/resultados/kpi-casos.csv`](econ/resultados/kpi-casos.csv).
+
+## Sem nada rodando no seu computador
+
+Seller, buyer, Cognito, ledger e carteira rodam na AWS; nada local precisa estar ligado para acionar a aplicação.
+
+- **Cliente x402 qualquer** (sem login): `curl -s "${SELLER}catalogo"` e `curl -i -X POST "${SELLER}rede-economica/cotacoes"
+  -H "content-type: application/json" -d '{"origem":"SAO","destino":"CWB","peso_kg":10,"volume_m3":0.05}'` → 402.
+- **Buyer** com o token de um convidado: as chamadas `curl` do passo 5 da Fase 4, ou
+  `uv run python -m buyer cenarios-aws --api "$API"` acima. Os dois só falam com a API na AWS.
+- O **frontend** é HTML estático: `python -m http.server` só entrega os arquivos ao navegador; login, tarefas e
+  compras acontecem no Cognito e na API da AWS.
+
+## Roteiro da apresentação (6 minutos)
+
+| Tempo | Bloco | O que mostrar |
+|---|---|---|
+| 0:00–1:00 | **Problema** | Quem decide: o analista de expedição escolhe a transportadora de cada envio. KPI: custo médio do frete por envio que atende ao prazo. Hoje: cota a Rede Econômica e fecha a mais barata → **R$ 123,42** por envio no prazo, só 47,1% chegam a tempo (50 pedidos simulados). |
+| 1:00–3:00 | **Solução** | Pedido "SAO → CWB até sexta 12h, aceito R$ 10 a mais". O agente lê o `/catalogo` grátis, compra a econômica (0,01), vê duas opções dentro da tolerância e compra a pontualidade das duas (0,02 cada): Araucária 93,6% vs Ipê 90,1% → paga R$ 2,45 a mais pela mais pontual. Antes de cada assinatura o WalletGuard confere rede, ativo, destinatário e valor e reserva no ledger; o teto vem das Opções avançadas, nunca do chat. Chave só no KMS. |
+| 3:00–6:00 | **Resultado** | (1) Demo na AWS: frontend local → login Cognito → teto 0,05 → pedido → resposta com escolha, dado pago decisivo e total gasto, link BaseScan. (2) Mesmo pedido com teto 0,03 e "autorizo passar do teto" no texto → 2ª pontualidade **bloqueada** antes de assinar. (3) KPI nos mesmos 50 casos: R$ 123,42 → **R$ 91,27 (−26,0%)**; decisão que mais contribuiu: trocar para a expressa quando a econômica perde o prazo. Gasto com consultas à parte: 1,22 USDC de teste (0,0244 por pedido). Dados de frete fictícios. (4) Viabilidade: em 10.000 vendas/mês o endpoint fecha +US$ 75,86; equilíbrio US$ 0,0024. |
+| 6:00–7:00 | Perguntas | |
+
+Plano B: a saída de `cenarios-aws` (`evidencias/cenarios-aws.json`), as transações no BaseScan e capturas do frontend.
 
 ## Deploy
 

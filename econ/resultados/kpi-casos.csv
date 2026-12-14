@@ -1,0 +1,151 @@
+estrategia,rota,prazo,tolerancia_brl,transportadora,rede,frete_brl,entrega,prob_no_prazo,gasto_usdc,bloqueios
+Partida: menor preço da Rede Econômica,SAO-RIO,2026-12-15T18:00:00-03:00,0,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-RIO,2026-12-15T18:00:00-03:00,10,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-RIO,2026-12-16T12:00:00-03:00,0,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-RIO,2026-12-16T12:00:00-03:00,10,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-RIO,2026-12-17T18:00:00-03:00,0,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0.912,0.01,0
+Partida: menor preço da Rede Econômica,SAO-RIO,2026-12-17T18:00:00-03:00,10,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0.912,0.01,0
+Partida: menor preço da Rede Econômica,SAO-RIO,2026-12-18T12:00:00-03:00,0,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0.912,0.01,0
+Partida: menor preço da Rede Econômica,SAO-RIO,2026-12-18T12:00:00-03:00,10,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0.912,0.01,0
+Partida: menor preço da Rede Econômica,SAO-RIO,2026-12-21T18:00:00-03:00,0,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0.912,0.01,0
+Partida: menor preço da Rede Econômica,SAO-RIO,2026-12-21T18:00:00-03:00,10,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0.912,0.01,0
+Partida: menor preço da Rede Econômica,SAO-BHZ,2026-12-15T18:00:00-03:00,0,Transportadora Ipê,rede-economica,58.05,2026-12-18T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-BHZ,2026-12-15T18:00:00-03:00,10,Transportadora Ipê,rede-economica,58.05,2026-12-18T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-BHZ,2026-12-16T12:00:00-03:00,0,Transportadora Ipê,rede-economica,58.05,2026-12-18T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-BHZ,2026-12-16T12:00:00-03:00,10,Transportadora Ipê,rede-economica,58.05,2026-12-18T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-BHZ,2026-12-17T18:00:00-03:00,0,Transportadora Ipê,rede-economica,58.05,2026-12-18T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-BHZ,2026-12-17T18:00:00-03:00,10,Transportadora Ipê,rede-economica,58.05,2026-12-18T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-BHZ,2026-12-18T12:00:00-03:00,0,Transportadora Ipê,rede-economica,58.05,2026-12-18T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-BHZ,2026-12-18T12:00:00-03:00,10,Transportadora Ipê,rede-economica,58.05,2026-12-18T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-BHZ,2026-12-21T18:00:00-03:00,0,Transportadora Ipê,rede-economica,58.05,2026-12-18T18:00:00-03:00,0.885,0.01,0
+Partida: menor preço da Rede Econômica,SAO-BHZ,2026-12-21T18:00:00-03:00,10,Transportadora Ipê,rede-economica,58.05,2026-12-18T18:00:00-03:00,0.885,0.01,0
+Partida: menor preço da Rede Econômica,SAO-CWB,2026-12-15T18:00:00-03:00,0,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-CWB,2026-12-15T18:00:00-03:00,10,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-CWB,2026-12-16T12:00:00-03:00,0,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-CWB,2026-12-16T12:00:00-03:00,10,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-CWB,2026-12-17T18:00:00-03:00,0,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0.901,0.01,0
+Partida: menor preço da Rede Econômica,SAO-CWB,2026-12-17T18:00:00-03:00,10,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0.901,0.01,0
+Partida: menor preço da Rede Econômica,SAO-CWB,2026-12-18T12:00:00-03:00,0,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0.901,0.01,0
+Partida: menor preço da Rede Econômica,SAO-CWB,2026-12-18T12:00:00-03:00,10,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0.901,0.01,0
+Partida: menor preço da Rede Econômica,SAO-CWB,2026-12-21T18:00:00-03:00,0,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0.901,0.01,0
+Partida: menor preço da Rede Econômica,SAO-CWB,2026-12-21T18:00:00-03:00,10,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0.901,0.01,0
+Partida: menor preço da Rede Econômica,SAO-POA,2026-12-15T18:00:00-03:00,0,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-POA,2026-12-15T18:00:00-03:00,10,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-POA,2026-12-16T12:00:00-03:00,0,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-POA,2026-12-16T12:00:00-03:00,10,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,SAO-POA,2026-12-17T18:00:00-03:00,0,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0.922,0.01,0
+Partida: menor preço da Rede Econômica,SAO-POA,2026-12-17T18:00:00-03:00,10,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0.922,0.01,0
+Partida: menor preço da Rede Econômica,SAO-POA,2026-12-18T12:00:00-03:00,0,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0.922,0.01,0
+Partida: menor preço da Rede Econômica,SAO-POA,2026-12-18T12:00:00-03:00,10,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0.922,0.01,0
+Partida: menor preço da Rede Econômica,SAO-POA,2026-12-21T18:00:00-03:00,0,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0.922,0.01,0
+Partida: menor preço da Rede Econômica,SAO-POA,2026-12-21T18:00:00-03:00,10,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0.922,0.01,0
+Partida: menor preço da Rede Econômica,RIO-BHZ,2026-12-15T18:00:00-03:00,0,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,RIO-BHZ,2026-12-15T18:00:00-03:00,10,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,RIO-BHZ,2026-12-16T12:00:00-03:00,0,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,RIO-BHZ,2026-12-16T12:00:00-03:00,10,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0,0.01,0
+Partida: menor preço da Rede Econômica,RIO-BHZ,2026-12-17T18:00:00-03:00,0,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0.899,0.01,0
+Partida: menor preço da Rede Econômica,RIO-BHZ,2026-12-17T18:00:00-03:00,10,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0.899,0.01,0
+Partida: menor preço da Rede Econômica,RIO-BHZ,2026-12-18T12:00:00-03:00,0,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0.899,0.01,0
+Partida: menor preço da Rede Econômica,RIO-BHZ,2026-12-18T12:00:00-03:00,10,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0.899,0.01,0
+Partida: menor preço da Rede Econômica,RIO-BHZ,2026-12-21T18:00:00-03:00,0,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0.899,0.01,0
+Partida: menor preço da Rede Econômica,RIO-BHZ,2026-12-21T18:00:00-03:00,10,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0.899,0.01,0
+Alternativa: expressa mais rápida,SAO-RIO,2026-12-15T18:00:00-03:00,0,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.03,0
+Alternativa: expressa mais rápida,SAO-RIO,2026-12-15T18:00:00-03:00,10,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.03,0
+Alternativa: expressa mais rápida,SAO-RIO,2026-12-16T12:00:00-03:00,0,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.03,0
+Alternativa: expressa mais rápida,SAO-RIO,2026-12-16T12:00:00-03:00,10,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.03,0
+Alternativa: expressa mais rápida,SAO-RIO,2026-12-17T18:00:00-03:00,0,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.03,0
+Alternativa: expressa mais rápida,SAO-RIO,2026-12-17T18:00:00-03:00,10,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.03,0
+Alternativa: expressa mais rápida,SAO-RIO,2026-12-18T12:00:00-03:00,0,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.03,0
+Alternativa: expressa mais rápida,SAO-RIO,2026-12-18T12:00:00-03:00,10,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.03,0
+Alternativa: expressa mais rápida,SAO-RIO,2026-12-21T18:00:00-03:00,0,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.03,0
+Alternativa: expressa mais rápida,SAO-RIO,2026-12-21T18:00:00-03:00,10,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.03,0
+Alternativa: expressa mais rápida,SAO-BHZ,2026-12-15T18:00:00-03:00,0,Expresso Gavião,rede-expressa,124.25,2026-12-15T09:00:00-03:00,0.918,0.03,0
+Alternativa: expressa mais rápida,SAO-BHZ,2026-12-15T18:00:00-03:00,10,Expresso Gavião,rede-expressa,124.25,2026-12-15T09:00:00-03:00,0.918,0.03,0
+Alternativa: expressa mais rápida,SAO-BHZ,2026-12-16T12:00:00-03:00,0,Expresso Gavião,rede-expressa,124.25,2026-12-15T09:00:00-03:00,0.918,0.03,0
+Alternativa: expressa mais rápida,SAO-BHZ,2026-12-16T12:00:00-03:00,10,Expresso Gavião,rede-expressa,124.25,2026-12-15T09:00:00-03:00,0.918,0.03,0
+Alternativa: expressa mais rápida,SAO-BHZ,2026-12-17T18:00:00-03:00,0,Expresso Gavião,rede-expressa,124.25,2026-12-15T09:00:00-03:00,0.918,0.03,0
+Alternativa: expressa mais rápida,SAO-BHZ,2026-12-17T18:00:00-03:00,10,Expresso Gavião,rede-expressa,124.25,2026-12-15T09:00:00-03:00,0.918,0.03,0
+Alternativa: expressa mais rápida,SAO-BHZ,2026-12-18T12:00:00-03:00,0,Expresso Gavião,rede-expressa,124.25,2026-12-15T09:00:00-03:00,0.918,0.03,0
+Alternativa: expressa mais rápida,SAO-BHZ,2026-12-18T12:00:00-03:00,10,Expresso Gavião,rede-expressa,124.25,2026-12-15T09:00:00-03:00,0.918,0.03,0
+Alternativa: expressa mais rápida,SAO-BHZ,2026-12-21T18:00:00-03:00,0,Expresso Gavião,rede-expressa,124.25,2026-12-15T09:00:00-03:00,0.918,0.03,0
+Alternativa: expressa mais rápida,SAO-BHZ,2026-12-21T18:00:00-03:00,10,Expresso Gavião,rede-expressa,124.25,2026-12-15T09:00:00-03:00,0.918,0.03,0
+Alternativa: expressa mais rápida,SAO-CWB,2026-12-15T18:00:00-03:00,0,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.03,0
+Alternativa: expressa mais rápida,SAO-CWB,2026-12-15T18:00:00-03:00,10,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.03,0
+Alternativa: expressa mais rápida,SAO-CWB,2026-12-16T12:00:00-03:00,0,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.03,0
+Alternativa: expressa mais rápida,SAO-CWB,2026-12-16T12:00:00-03:00,10,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.03,0
+Alternativa: expressa mais rápida,SAO-CWB,2026-12-17T18:00:00-03:00,0,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.03,0
+Alternativa: expressa mais rápida,SAO-CWB,2026-12-17T18:00:00-03:00,10,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.03,0
+Alternativa: expressa mais rápida,SAO-CWB,2026-12-18T12:00:00-03:00,0,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.03,0
+Alternativa: expressa mais rápida,SAO-CWB,2026-12-18T12:00:00-03:00,10,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.03,0
+Alternativa: expressa mais rápida,SAO-CWB,2026-12-21T18:00:00-03:00,0,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.03,0
+Alternativa: expressa mais rápida,SAO-CWB,2026-12-21T18:00:00-03:00,10,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.03,0
+Alternativa: expressa mais rápida,SAO-POA,2026-12-15T18:00:00-03:00,0,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0.03,0
+Alternativa: expressa mais rápida,SAO-POA,2026-12-15T18:00:00-03:00,10,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0.03,0
+Alternativa: expressa mais rápida,SAO-POA,2026-12-16T12:00:00-03:00,0,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0.03,0
+Alternativa: expressa mais rápida,SAO-POA,2026-12-16T12:00:00-03:00,10,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0.03,0
+Alternativa: expressa mais rápida,SAO-POA,2026-12-17T18:00:00-03:00,0,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0.03,0
+Alternativa: expressa mais rápida,SAO-POA,2026-12-17T18:00:00-03:00,10,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0.03,0
+Alternativa: expressa mais rápida,SAO-POA,2026-12-18T12:00:00-03:00,0,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0.03,0
+Alternativa: expressa mais rápida,SAO-POA,2026-12-18T12:00:00-03:00,10,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0.03,0
+Alternativa: expressa mais rápida,SAO-POA,2026-12-21T18:00:00-03:00,0,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0.03,0
+Alternativa: expressa mais rápida,SAO-POA,2026-12-21T18:00:00-03:00,10,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0.03,0
+Alternativa: expressa mais rápida,RIO-BHZ,2026-12-15T18:00:00-03:00,0,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0.03,0
+Alternativa: expressa mais rápida,RIO-BHZ,2026-12-15T18:00:00-03:00,10,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0.03,0
+Alternativa: expressa mais rápida,RIO-BHZ,2026-12-16T12:00:00-03:00,0,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0.03,0
+Alternativa: expressa mais rápida,RIO-BHZ,2026-12-16T12:00:00-03:00,10,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0.03,0
+Alternativa: expressa mais rápida,RIO-BHZ,2026-12-17T18:00:00-03:00,0,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0.03,0
+Alternativa: expressa mais rápida,RIO-BHZ,2026-12-17T18:00:00-03:00,10,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0.03,0
+Alternativa: expressa mais rápida,RIO-BHZ,2026-12-18T12:00:00-03:00,0,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0.03,0
+Alternativa: expressa mais rápida,RIO-BHZ,2026-12-18T12:00:00-03:00,10,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0.03,0
+Alternativa: expressa mais rápida,RIO-BHZ,2026-12-21T18:00:00-03:00,0,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0.03,0
+Alternativa: expressa mais rápida,RIO-BHZ,2026-12-21T18:00:00-03:00,10,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0.03,0
+"Agente (teto 0,05)",SAO-RIO,2026-12-15T18:00:00-03:00,0,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.03,0
+"Agente (teto 0,05)",SAO-RIO,2026-12-15T18:00:00-03:00,10,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.05,1
+"Agente (teto 0,05)",SAO-RIO,2026-12-16T12:00:00-03:00,0,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.03,0
+"Agente (teto 0,05)",SAO-RIO,2026-12-16T12:00:00-03:00,10,Expresso Colibri,rede-expressa,107.70,2026-12-15T10:00:00-03:00,0.968,0.05,1
+"Agente (teto 0,05)",SAO-RIO,2026-12-17T18:00:00-03:00,0,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0.912,0.01,0
+"Agente (teto 0,05)",SAO-RIO,2026-12-17T18:00:00-03:00,10,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0.912,0.05,0
+"Agente (teto 0,05)",SAO-RIO,2026-12-18T12:00:00-03:00,0,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0.912,0.01,0
+"Agente (teto 0,05)",SAO-RIO,2026-12-18T12:00:00-03:00,10,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0.912,0.05,0
+"Agente (teto 0,05)",SAO-RIO,2026-12-21T18:00:00-03:00,0,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0.912,0.01,0
+"Agente (teto 0,05)",SAO-RIO,2026-12-21T18:00:00-03:00,10,Transportadora Ipê,rede-economica,50.85,2026-12-17T18:00:00-03:00,0.912,0.05,0
+"Agente (teto 0,05)",SAO-BHZ,2026-12-15T18:00:00-03:00,0,Expresso Colibri,rede-expressa,122.10,2026-12-15T10:00:00-03:00,0.951,0.03,0
+"Agente (teto 0,05)",SAO-BHZ,2026-12-15T18:00:00-03:00,10,Expresso Colibri,rede-expressa,122.10,2026-12-15T10:00:00-03:00,0.951,0.05,1
+"Agente (teto 0,05)",SAO-BHZ,2026-12-16T12:00:00-03:00,0,Expresso Colibri,rede-expressa,122.10,2026-12-15T10:00:00-03:00,0.951,0.03,0
+"Agente (teto 0,05)",SAO-BHZ,2026-12-16T12:00:00-03:00,10,Expresso Colibri,rede-expressa,122.10,2026-12-15T10:00:00-03:00,0.951,0.05,1
+"Agente (teto 0,05)",SAO-BHZ,2026-12-17T18:00:00-03:00,0,Rodoviário Araucária,rede-economica,59.60,2026-12-16T18:00:00-03:00,0.85,0.01,0
+"Agente (teto 0,05)",SAO-BHZ,2026-12-17T18:00:00-03:00,10,Rodoviário Araucária,rede-economica,59.60,2026-12-16T18:00:00-03:00,0.85,0.01,0
+"Agente (teto 0,05)",SAO-BHZ,2026-12-18T12:00:00-03:00,0,Rodoviário Araucária,rede-economica,59.60,2026-12-16T18:00:00-03:00,0.85,0.01,0
+"Agente (teto 0,05)",SAO-BHZ,2026-12-18T12:00:00-03:00,10,Rodoviário Araucária,rede-economica,59.60,2026-12-16T18:00:00-03:00,0.85,0.01,0
+"Agente (teto 0,05)",SAO-BHZ,2026-12-21T18:00:00-03:00,0,Transportadora Ipê,rede-economica,58.05,2026-12-18T18:00:00-03:00,0.885,0.01,0
+"Agente (teto 0,05)",SAO-BHZ,2026-12-21T18:00:00-03:00,10,Transportadora Ipê,rede-economica,58.05,2026-12-18T18:00:00-03:00,0.885,0.05,0
+"Agente (teto 0,05)",SAO-CWB,2026-12-15T18:00:00-03:00,0,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.03,0
+"Agente (teto 0,05)",SAO-CWB,2026-12-15T18:00:00-03:00,10,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.05,1
+"Agente (teto 0,05)",SAO-CWB,2026-12-16T12:00:00-03:00,0,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.03,0
+"Agente (teto 0,05)",SAO-CWB,2026-12-16T12:00:00-03:00,10,Expresso Colibri,rede-expressa,105.90,2026-12-15T10:00:00-03:00,0.974,0.05,1
+"Agente (teto 0,05)",SAO-CWB,2026-12-17T18:00:00-03:00,0,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0.901,0.01,0
+"Agente (teto 0,05)",SAO-CWB,2026-12-17T18:00:00-03:00,10,Rodoviário Araucária,rede-economica,52.40,2026-12-16T18:00:00-03:00,0.936,0.05,0
+"Agente (teto 0,05)",SAO-CWB,2026-12-18T12:00:00-03:00,0,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0.901,0.01,0
+"Agente (teto 0,05)",SAO-CWB,2026-12-18T12:00:00-03:00,10,Rodoviário Araucária,rede-economica,52.40,2026-12-16T18:00:00-03:00,0.936,0.05,0
+"Agente (teto 0,05)",SAO-CWB,2026-12-21T18:00:00-03:00,0,Transportadora Ipê,rede-economica,49.95,2026-12-17T18:00:00-03:00,0.901,0.01,0
+"Agente (teto 0,05)",SAO-CWB,2026-12-21T18:00:00-03:00,10,Rodoviário Araucária,rede-economica,52.40,2026-12-16T18:00:00-03:00,0.936,0.05,0
+"Agente (teto 0,05)",SAO-POA,2026-12-15T18:00:00-03:00,0,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0,0
+"Agente (teto 0,05)",SAO-POA,2026-12-15T18:00:00-03:00,10,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0,0
+"Agente (teto 0,05)",SAO-POA,2026-12-16T12:00:00-03:00,0,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0,0
+"Agente (teto 0,05)",SAO-POA,2026-12-16T12:00:00-03:00,10,Expresso Colibri,rede-expressa,169.80,2026-12-15T08:00:00-03:00,0.939,0,0
+"Agente (teto 0,05)",SAO-POA,2026-12-17T18:00:00-03:00,0,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0.922,0.01,0
+"Agente (teto 0,05)",SAO-POA,2026-12-17T18:00:00-03:00,10,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0.922,0.01,0
+"Agente (teto 0,05)",SAO-POA,2026-12-18T12:00:00-03:00,0,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0.922,0.01,0
+"Agente (teto 0,05)",SAO-POA,2026-12-18T12:00:00-03:00,10,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0.922,0.01,0
+"Agente (teto 0,05)",SAO-POA,2026-12-21T18:00:00-03:00,0,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0.922,0.01,0
+"Agente (teto 0,05)",SAO-POA,2026-12-21T18:00:00-03:00,10,Rodoviário Araucária,rede-economica,80.80,2026-12-17T18:00:00-03:00,0.922,0.05,0
+"Agente (teto 0,05)",RIO-BHZ,2026-12-15T18:00:00-03:00,0,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0,0
+"Agente (teto 0,05)",RIO-BHZ,2026-12-15T18:00:00-03:00,10,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0,0
+"Agente (teto 0,05)",RIO-BHZ,2026-12-16T12:00:00-03:00,0,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0,0
+"Agente (teto 0,05)",RIO-BHZ,2026-12-16T12:00:00-03:00,10,Expresso Colibri,rede-expressa,108.60,2026-12-15T10:00:00-03:00,0.946,0,0
+"Agente (teto 0,05)",RIO-BHZ,2026-12-17T18:00:00-03:00,0,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0.899,0.01,0
+"Agente (teto 0,05)",RIO-BHZ,2026-12-17T18:00:00-03:00,10,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0.899,0.05,0
+"Agente (teto 0,05)",RIO-BHZ,2026-12-18T12:00:00-03:00,0,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0.899,0.01,0
+"Agente (teto 0,05)",RIO-BHZ,2026-12-18T12:00:00-03:00,10,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0.899,0.05,0
+"Agente (teto 0,05)",RIO-BHZ,2026-12-21T18:00:00-03:00,0,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0.899,0.01,0
+"Agente (teto 0,05)",RIO-BHZ,2026-12-21T18:00:00-03:00,10,Transportadora Ipê,rede-economica,51.30,2026-12-17T18:00:00-03:00,0.899,0.05,0
