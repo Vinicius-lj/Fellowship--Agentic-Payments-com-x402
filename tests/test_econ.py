@@ -1,0 +1,93 @@
+"""Viabilidade econômica de um endpoint na Base Mainnet (simulação)."""
+
+from dataclasses import replace
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from econ import viabilidade
+from econ.__main__ import main
+from econ.premissas import PADRAO, Premissa
+
+from logistica_core.catalogo import OFERTAS, oferta
+
+ECON = oferta("rede-economica")
+
+
+def test_exemplo_do_enunciado_bate() -> None:
+    """Enunciado: 0,01, US$ 5 fixos, US$ 0,002 por venda + CDP: -4,20 em 100 e +66 em 10.000."""
+    p = replace(
+        PADRAO,
+        dados_fixo_mes=replace(PADRAO.dados_fixo_mes, valor=Decimal(5)),
+        dados_por_consulta=replace(PADRAO.dados_por_consulta, valor=Decimal("0.002")),
+        seller_req_por_venda=replace(PADRAO.seller_req_por_venda, valor=Decimal(0)),
+        seller_gb_s_por_venda=replace(PADRAO.seller_gb_s_por_venda, valor=Decimal(0)),
+        seller_log_kb_por_venda=replace(PADRAO.seller_log_kb_por_venda, valor=Decimal(0)),
+    )
+    assert viabilidade.simular_seller(ECON, 100, p).resultado == Decimal("-4.20")
+    assert viabilidade.simular_seller(ECON, 10_000, p).resultado == Decimal("66.000")
+
+
+def test_franquia_do_facilitador_cdp() -> None:
+    assert viabilidade.liquidacao_cdp(1000) == 0
+    assert viabilidade.liquidacao_cdp(1001) == Decimal("0.001")
+    assert viabilidade.liquidacao_cdp(10_000) == Decimal("9.000")
+
+
+def test_preco_de_equilibrio_zera_o_resultado() -> None:
+    for volume in (100, 10_000):
+        s = viabilidade.simular_seller(ECON, volume)
+        receita_no_equilibrio = s.preco_equilibrio * volume
+        assert abs(receita_no_equilibrio - s.custo_total) < Decimal("0.000001")
+    pequeno = viabilidade.simular_seller(ECON, 100)
+    grande = viabilidade.simular_seller(ECON, 10_000)
+    assert pequeno.resultado < 0 < grande.resultado
+    assert grande.preco_equilibrio < ECON.preco_usdc < pequeno.preco_equilibrio
+
+
+def test_liquidacao_propria_e_sensibilidade() -> None:
+    s = viabilidade.simular_seller(ECON, 10_000)
+    assert s.liquidacao_propria == Decimal("20.000")
+    assert s.resultado_liquidacao_propria == s.resultado + s.liquidacao - s.liquidacao_propria
+
+
+def test_buyer_separa_inferencia_e_custodia() -> None:
+    b = viabilidade.simular_buyer(ECON, 100)
+    assert b.consultas_usd == Decimal("1.00")
+    assert b.custodia == Decimal(1) + 100 * Decimal("0.000015")
+    assert b.inferencia > 0
+    assert b.total_agente - b.total_regras == b.inferencia
+    assert b.por_consulta_regras < b.por_consulta_agente
+
+
+def test_tokens_crescem_com_a_resposta() -> None:
+    tokens = {o.id: viabilidade.tokens_por_tarefa(o) for o in OFERTAS}
+    assert all(t.entrada > 1000 for t in tokens.values())
+    assert tokens["rede-expressa"].entrada > tokens["historico-pontualidade"].entrada
+
+
+@pytest.mark.parametrize("volume", [0, -1])
+def test_volume_invalido(volume: int) -> None:
+    with pytest.raises(ValueError, match="positivo"):
+        viabilidade.simular_seller(ECON, volume)
+    with pytest.raises(ValueError, match="positivo"):
+        viabilidade.simular_buyer(ECON, volume)
+
+
+def test_formatacao() -> None:
+    assert viabilidade.usd(Decimal("-4.2")) == "-US$ 4,20"
+    assert viabilidade.usd(Decimal("1234.5")) == "US$ 1.234,50"
+    assert viabilidade.usd(Decimal("-0.0014")) == "-< US$ 0,01"
+    assert Premissa("x", Decimal(1), "u", "hipótese").hipotese
+
+
+def test_cli_grava_relatorios(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--saida", str(tmp_path)]) == 0
+    saida = capsys.readouterr().out
+    assert "Preço de equilíbrio" in saida
+    for nome in ("viabilidade.md", "viabilidade.csv"):
+        assert (tmp_path / nome).stat().st_size > 0
+
+
+def test_cli_recusa_volume_invalido(tmp_path: Path) -> None:
+    assert main(["--volumes", "0", "10", "--saida", str(tmp_path)]) == 2

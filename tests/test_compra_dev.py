@@ -125,7 +125,7 @@ def test_pagamento_recusado_pelo_facilitador(
         async with http_para(app) as http:
             await compra.comprar(http, ECONOMICA, REQ_ECONOMICA, conta, PAY_TO_TESTE)
 
-    with pytest.raises(compra.CompraFalhouError, match="pagamento não aceito"):
+    with pytest.raises(compra.CompraFalhouError, match=r"pagamento não aceito.*invalid_signature"):
         asyncio.run(rodar())
     assert facilitador.liquidados == []
 

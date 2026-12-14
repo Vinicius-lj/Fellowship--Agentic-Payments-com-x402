@@ -124,6 +124,7 @@ Regras Semgrep do projeto (`.semgrep/`), cada uma com fixture de teste:
 uv sync --all-extras              # deps Python
 uvx pre-commit install            # hooks pre-commit e commit-msg
 uv run pytest --cov               # testes Python
+uv run python -m econ             # viabilidade (Base Mainnet simulada) + KPI; grava econ/resultados/
 cd infra && npm ci && npm run check   # format, lint, tipos, testes, synth + cdk-nag
 uvx semgrep scan --metrics=off --config p/default --config p/python --config .semgrep/
 uvx --from semgrep sh scripts/test-semgrep-rules.sh   # testa as fixtures das regras (ver script)

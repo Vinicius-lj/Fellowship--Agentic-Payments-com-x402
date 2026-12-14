@@ -196,6 +196,7 @@ def test_falha_depois_da_autorizacao_libera_a_reserva(
     r, amb = rodar(app, "0.05", corpo)
     assert r.status == "erro"
     assert "pagamento não aceito" in (r.motivo or "")
+    assert "invalid_signature" in (r.motivo or "")
     saldo = amb.ledger.saldo("tarefa")
     assert (saldo.confirmado, saldo.reservado, saldo.disponivel) == (0, 0, 50_000)
     (reserva,) = amb.ledger.reservas("tarefa")

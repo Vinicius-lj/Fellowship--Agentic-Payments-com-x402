@@ -24,7 +24,7 @@ from x402.schemas import PaymentRequired
 from buyer.guarda import WalletGuard
 from buyer.orcamento import Ledger
 from logistica_core.catalogo import Oferta
-from logistica_core.cliente_x402 import CompraFalhouError, Requisicao, oferta_402
+from logistica_core.cliente_x402 import CompraFalhouError, Requisicao, motivo_recusa, oferta_402
 from logistica_core.x402_rede import REDE, atomico_para_usdc
 
 log = logging.getLogger("buyer.pagador")
@@ -85,7 +85,7 @@ class Pagador:
             cabecalho = resp.headers.get(PAYMENT_RESPONSE_HEADER)
             if resp.status_code != 200 or not cabecalho:
                 raise CompraFalhouError(
-                    f"pagamento não aceito em {req.caminho}: HTTP {resp.status_code}"
+                    f"pagamento não aceito em {req.caminho}: {motivo_recusa(resp)}"
                 )
             liquidacao = decode_payment_response_header(cabecalho)
             if not liquidacao.success or not liquidacao.transaction:

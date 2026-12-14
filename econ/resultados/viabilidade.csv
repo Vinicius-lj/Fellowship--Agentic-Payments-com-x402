@@ -1,0 +1,17 @@
+lado,item,100/mes,10000/mes
+seller,receita,1.000000,100.000000
+seller,liquidacao,0.000000,9.000000
+seller,aws,0.001402,0.140204
+seller,dados_fixo,5.000000,5.000000
+seller,dados_variavel,0.100000,10.000000
+seller,custo_total,5.101402,24.140204
+seller,resultado,-4.101402,75.859796
+seller,preco_equilibrio,0.051014,0.002414
+buyer,consultas_usd,1.000000,100.000000
+buyer,inferencia,3.351600,335.160000
+buyer,custodia,1.001500,1.150000
+buyer,aws,0.007472,0.747170
+buyer,total_agente,5.360572,437.057170
+buyer,total_regras,2.008972,101.897170
+buyer,por_consulta_agente,0.053606,0.043706
+buyer,por_consulta_regras,0.020090,0.010190

@@ -13,6 +13,7 @@ Duas implementações com o mesmo contrato (``Ledger``):
 """
 
 import threading
+import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -75,7 +76,12 @@ class Bloqueio:
 
 
 def nova_reserva_id() -> str:
-    return uuid.uuid4().hex
+    """Id ordenável pelo momento da reserva (nanossegundos + sufixo aleatório).
+
+    O DynamoDB guarda as reservas num mapa sem ordem; ordenar pelo id devolve as compras na
+    ordem em que aconteceram (o frontend lista nessa ordem).
+    """
+    return f"{time.time_ns():020d}{uuid.uuid4().hex[:12]}"
 
 
 def _agora() -> str:
@@ -330,7 +336,7 @@ class LedgerDynamo:
                 status=r["status"],
                 transacao=str(r["transacao"]) if "transacao" in r else None,
             )
-            for reserva_id, r in self._item(tarefa_id).get("reservas", {}).items()
+            for reserva_id, r in sorted(self._item(tarefa_id).get("reservas", {}).items())
         ]
 
     def bloqueios(self, tarefa_id: str) -> list[Bloqueio]:

@@ -166,3 +166,15 @@ def test_dynamo_condicao_no_servidor(tabela_dynamo: LedgerDynamo) -> None:
     tabela_dynamo.reservar(TAREFA, "a", "rede-expressa", 30_000)
     with pytest.raises(orcamento.SaldoInsuficienteError):
         outro.reservar(TAREFA, "b", "rede-economica", 10_000)
+
+
+def test_reservas_voltam_na_ordem_em_que_foram_feitas(tabela_dynamo: LedgerDynamo) -> None:
+    from buyer.orcamento import nova_reserva_id
+
+    ids = [nova_reserva_id() for _ in range(3)]
+    assert ids == sorted(ids)
+    tabela_dynamo.abrir_tarefa("tarefa", 100_000)
+    ofertas = ["rede-economica", "historico-pontualidade", "rede-expressa"]
+    for oferta, rid in zip(ofertas, ids, strict=True):
+        tabela_dynamo.reservar("tarefa", rid, oferta, 10_000)
+    assert [r.oferta for r in tabela_dynamo.reservas("tarefa")] == ofertas
