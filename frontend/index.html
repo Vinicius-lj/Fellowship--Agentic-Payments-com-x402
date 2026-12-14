@@ -12,9 +12,12 @@
     <meta name="color-scheme" content="light dark" />
     <title>Frete x402 · cotação inteligente de frete</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fontes/fraunces.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fontes/manrope.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="estilo.css" />
     <script src="tema.js"></script>
     <script src="logica.js" defer></script>
+    <script src="mapa.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -77,19 +80,50 @@
       <!-- ======================= Cotar frete ======================= -->
       <section id="painel-cotar" class="painel" role="tabpanel" aria-labelledby="aba-cotar">
         <div id="boas-vindas" class="heroi">
-          <p class="sobretitulo">Agente comprador · pagamentos x402</p>
-          <h1>Frete no prazo, pagando só pela informação que muda a decisão.</h1>
-          <p class="heroi-texto">
-            Descreva o envio e o prazo. O agente lê o catálogo grátis, decide se vale comprar
-            cotações ou histórico de pontualidade em USDC de teste e responde com a transportadora,
-            o motivo e quanto gastou, sempre dentro do teto que você definiu.
-          </p>
-          <div class="heroi-acoes">
-            <button id="entrar-heroi" class="botao botao-primario" type="button">
-              Entrar para cotar
-            </button>
-            <a class="botao botao-fantasma" href="#dev">Ver a API</a>
+          <div class="heroi-grade">
+            <div>
+              <p class="sobretitulo">Agente comprador · pagamentos x402</p>
+              <h1>Frete que se <em>paga sozinho.</em></h1>
+              <p class="heroi-texto">
+                Descreva o envio e o prazo. O agente lê o catálogo grátis, compra em USDC de teste
+                só a informação que muda a decisão e responde com a transportadora, o motivo e
+                quanto gastou, sempre dentro do teto que você definiu.
+              </p>
+              <div class="heroi-acoes">
+                <button id="entrar-heroi" class="botao botao-primario" type="button">
+                  Pedir cotação
+                </button>
+                <a class="botao botao-link" href="#dev"
+                  >Ver a API <span aria-hidden="true">→</span></a
+                >
+              </div>
+            </div>
+            <figure class="mapa-figura">
+              <svg
+                id="mapa-heroi"
+                class="mapa"
+                role="img"
+                aria-label="Mapa do Brasil com as cidades do catálogo"
+              ></svg>
+              <figcaption>Cidades e rotas lidas do catálogo do seller.</figcaption>
+            </figure>
           </div>
+
+          <div id="numeros" class="numeros" hidden>
+            <div>
+              <p class="numero" id="num-preco"></p>
+              <p class="numero-rotulo">USDC por consulta, a partir de</p>
+            </div>
+            <div>
+              <p class="numero" id="num-cidades"></p>
+              <p class="numero-rotulo">cidades atendidas</p>
+            </div>
+            <div>
+              <p class="numero" id="num-rotas"></p>
+              <p class="numero-rotulo">rotas no catálogo</p>
+            </div>
+          </div>
+
           <ol class="passos-heroi">
             <li>
               <span class="passo-num">1</span>
@@ -205,6 +239,12 @@ entregar até sexta 12h, aceito pagar até R$ 10 a mais por melhor pontualidade<
                   <h2>Catálogo grátis</h2>
                   <p id="rota-titulo" class="dica">Escolha uma rota.</p>
                 </div>
+                <svg
+                  id="mapa-rota"
+                  class="mapa mapa-compacto"
+                  role="img"
+                  aria-label="Mapa do Brasil com a rota escolhida"
+                ></svg>
                 <p id="catalogo-falta" class="aviso-suave" hidden></p>
                 <dl id="rota-detalhes" class="rota-detalhes"></dl>
               </section>
@@ -300,7 +340,7 @@ entregar até sexta 12h, aceito pagar até R$ 10 a mais por melhor pontualidade<
       >
         <div class="dev-heroi">
           <p class="sobretitulo">API pública · pague por consulta</p>
-          <h1>Cotações de frete via HTTP 402</h1>
+          <h1>Cotações de frete <em>via HTTP 402.</em></h1>
           <p class="heroi-texto">
             Sem cadastro e sem chave de API: cada consulta é paga na hora, em USDC, com o protocolo
             <a href="https://docs.x402.org" target="_blank" rel="noopener noreferrer">x402</a>. Seu

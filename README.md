@@ -335,8 +335,11 @@ O site tem duas abas:
   x402, endpoints e preços, exemplos em curl e Python, respostas e erros, autenticação (seller sem login; API do
   buyer com token do Cognito) e como testar na Base Sepolia, com o aviso de que produção usaria a Base Mainnet.
 
-Tema claro/escuro (segue o sistema; o botão do topo fixa a escolha). Tudo roda no navegador com a mesma CSP de antes
-(`script-src 'self'`, sem CDN), e nenhum dado da API é inserido como HTML. `config.json` e `catalogo.json` ficam
+Visual editorial (papel, títulos em Fraunces, acento terracota) com tema claro/escuro: segue o sistema, e o botão
+do topo fixa a escolha. A abertura e a cotação têm um **mapa do Brasil** (SVG, contorno Natural Earth) com as
+cidades e rotas do catálogo; a rota escolhida aparece em destaque. As fontes (Fraunces e Manrope, licença OFL)
+ficam em `frontend/fontes/`, então a CSP continua a mesma (`script-src 'self'`, sem CDN). Nenhum dado da API é
+inserido como HTML. `config.json` e `catalogo.json` ficam
 fora do Git. Se o seller ganhar cidades novas, basta rodar o `curl` do catálogo de novo.
 
 Testes do site (vitest + jsdom e eslint, os mesmos do check `quality` da CI):

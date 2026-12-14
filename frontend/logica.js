@@ -88,6 +88,16 @@
     };
   }
 
+  /** Números da abertura, todos tirados do catálogo. */
+  function numeros(cat) {
+    const precos = cat.ofertas.map((o) => Number(o.preco_usdc)).filter((n) => n > 0);
+    return {
+      precoMin: precos.length ? String(Math.min(...precos)) : null,
+      cidades: Object.keys(cat.cidades).length,
+      rotas: cat.rotas.length,
+    };
+  }
+
   /** "0.03" → "0,03" (preço de consulta em USDC de teste; nunca misturar com R$). */
   function usdc(valor) {
     if (valor === undefined || valor === null || valor === '') return '—';
@@ -230,6 +240,7 @@
     rotuloCidade,
     nomeOferta,
     resumoRota,
+    numeros,
     usdc,
     linkTx,
     encurtar,

@@ -71,6 +71,7 @@ async function abrir({ rotas = {}, logado = true, url = 'http://localhost:5173/'
   vi.stubGlobal('fetch', fetch);
   vi.resetModules();
   await import('../logica.js');
+  await import('../mapa.js');
   await import('../app.js');
   await globalThis.freteX402Pronto;
   return fetch;
@@ -115,6 +116,12 @@ describe('sem login', () => {
     expect($('entrar').hidden).toBe(false);
     expect($('sair').hidden).toBe(true);
     expect(fetch.chamadas.some((c) => c.url.startsWith(CONFIG.apiUrl))).toBe(false);
+    // Abertura: mapa e números lidos do catálogo.
+    expect($('mapa-heroi').querySelectorAll('.mapa-cidade')).toHaveLength(11);
+    expect($('numeros').hidden).toBe(false);
+    expect($('num-cidades').textContent).toBe('11');
+    expect($('num-rotas').textContent).toBe('18');
+    expect($('num-preco').textContent).toBe('0,01');
   });
 
   it('a documentação para desenvolvedores abre sem login, pelo hash', async () => {
@@ -282,6 +289,7 @@ describe('logado', () => {
   it('mostra o que o catálogo grátis diz da rota e inverte quando a volta existe', async () => {
     await abrir();
     escolher(destino(), 'FOR');
+    expect($('mapa-rota').querySelector('.mapa-rota.selecionada').dataset.rota).toBe('SAO-FOR');
     const texto = $('rota-detalhes').textContent;
     expect(texto).toContain('3.010 km');
     expect(texto).toContain('não atende');
@@ -300,6 +308,7 @@ describe('logado', () => {
     expect(document.querySelector('#pedido button[type=submit]').disabled).toBe(true);
     expect($('cidades-dev').children).toHaveLength(0);
     expect($('cidades-dev-dica').textContent).toMatch(/GET \/catalogo/);
+    expect($('numeros').hidden).toBe(true);
   });
 
   it('catálogo inválido conta como ausente', async () => {

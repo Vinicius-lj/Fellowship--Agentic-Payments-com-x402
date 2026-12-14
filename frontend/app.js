@@ -6,6 +6,7 @@
 
 (function () {
   const UI = globalThis.LogisticaUI;
+  const Mapa = globalThis.MapaBrasil;
   const INTERVALO_MS = 3000;
   const ESPERA_MAXIMA_MS = 6 * 60 * 1000;
 
@@ -197,6 +198,17 @@
     }
     preencherCidades();
     mostrarDev();
+    mostrarAbertura();
+  }
+
+  function mostrarAbertura() {
+    Mapa.desenhar($('mapa-heroi'), catalogo);
+    $('numeros').hidden = !catalogo;
+    if (!catalogo) return;
+    const n = UI.numeros(catalogo);
+    $('num-preco').textContent = UI.usdc(n.precoMin);
+    $('num-cidades').textContent = String(n.cidades);
+    $('num-rotas').textContent = String(n.rotas);
   }
 
   function preencherSelect(sel, codigos, preferido) {
@@ -261,6 +273,7 @@
     const origem = campo('pedido', 'origem').value;
     const destino = campo('pedido', 'destino').value;
     const r = catalogo ? UI.resumoRota(catalogo, origem, destino) : null;
+    Mapa.desenhar($('mapa-rota'), catalogo, { origem, destino });
     const inverter = $('inverter');
     inverter.disabled = !(catalogo && UI.resumoRota(catalogo, destino, origem));
     if (!r) {

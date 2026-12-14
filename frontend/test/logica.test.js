@@ -87,6 +87,11 @@ describe('catálogo', () => {
     expect(UI.resumoRota(cat, 'RIO', 'SAO')).toBeNull();
   });
 
+  it('números da abertura vêm do catálogo', () => {
+    expect(UI.numeros(cat)).toEqual({ precoMin: '0.01', cidades: 11, rotas: 18 });
+    expect(UI.numeros(UI.lerCatalogo({ ...BRUTO, ofertas: [] })).precoMin).toBeNull();
+  });
+
   it('rótulos de cidade e de oferta', () => {
     expect(UI.rotuloCidade(cat, 'FOR')).toBe('Fortaleza/CE (FOR)');
     expect(UI.rotuloCidade(cat, 'ZZZ')).toBe('ZZZ');
