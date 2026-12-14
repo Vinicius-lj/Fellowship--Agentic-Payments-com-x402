@@ -3,13 +3,13 @@
 App CDK (TypeScript) da aplicação de Logística com x402. O código da aplicação é Python (raiz do repo) e o
 frontend (`../frontend`) roda localmente, fora da AWS. Passo a passo de deploy e dos testes 401/200: README da raiz.
 
-| Arquivo                | Conteúdo                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------ |
-| `lib/aplicacao.ts`     | monta as três stacks a partir do contexto do CDK                                                 |
-| `lib/seller-stack.ts`  | `LogisticaX402Seller`: Lambda + HTTP API público                                                 |
-| `lib/wallet-stack.ts`  | `LogisticaX402Wallet`: chave KMS secp256k1, ledger DynamoDB, role de pagamento                   |
-| `lib/buyer-stack.ts`   | `LogisticaX402Buyer`: Cognito, HTTP API com JWT, Lambdas API/worker, saída `FrontendConfig`      |
-| `lib/codigo-python.ts` | gera o `.zip` de cada Lambda com `uv` (wheels ARM64 do `uv.lock`) em `%TEMP%`, fora do `cdk.out` |
+| Arquivo                | Conteúdo                                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| `lib/aplicacao.ts`     | monta as três stacks a partir do contexto do CDK                                                         |
+| `lib/seller-stack.ts`  | `LogisticaX402Seller`: Lambda + HTTP API público                                                         |
+| `lib/wallet-stack.ts`  | `LogisticaX402Wallet`: chave KMS secp256k1, ledger DynamoDB, role de pagamento                           |
+| `lib/buyer-stack.ts`   | `LogisticaX402Buyer`: Cognito, HTTP API com JWT, Lambdas API/worker, saída `FrontendConfig`              |
+| `lib/codigo-python.ts` | gera o `.zip` de cada Lambda com `uv` (wheels ARM64 do `uv.lock`) em `%LOCALAPPDATA%`, fora do `cdk.out` |
 
 Contexto (`cdk.json` ou `-c chave=valor`): `sellerPayTo` (obrigatório), `bedrockModelId`, `tetoPadraoUsdc`,
 `frontendUrl` (padrão `http://localhost:5173`), `walletKmsKeyArn` (reusar a chave da Fase 3) e `pularEmpacotamento=true` (só synth, usado pela CI).

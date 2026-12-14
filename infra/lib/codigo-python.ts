@@ -9,7 +9,7 @@ import {
   statSync,
   cpSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
@@ -23,8 +23,15 @@ export const ARQUITETURA = lambda.Architecture.ARM_64;
 const PLATAFORMA_UV = 'aarch64-manylinux2014';
 const VERSAO_PYTHON = '3.12';
 
-/** Cache dos pacotes, fora do repositório e do `cdk.out` (no Windows: `%TEMP%`). */
-export const CACHE_PACOTES = join(tmpdir(), 'logistica-x402-lambda');
+/**
+ * Cache dos pacotes, fora do repositório e do `cdk.out`, numa pasta do PRÓPRIO usuário (não no
+ * temp compartilhado, onde outro usuário poderia plantar um zip): no Windows
+ * `%LOCALAPPDATA%\logistica-x402-lambda` (não sincronizada pelo OneDrive), senão `~/.cache/...`.
+ */
+export const CACHE_PACOTES = join(
+  process.env.LOCALAPPDATA ?? join(homedir(), '.cache'),
+  'logistica-x402-lambda',
+);
 
 type Executar = (comando: string, args: string[], opcoes: { cwd?: string }) => void;
 

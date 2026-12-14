@@ -1,9 +1,9 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { App, type Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { montarAplicacao } from '../lib/aplicacao.js';
 import { empacotarZip, hashDoPacote } from '../lib/codigo-python.js';
 import { buildApp, PAY_TO } from './helpers.js';
@@ -246,14 +246,21 @@ describe('BuyerStack (4c)', () => {
   });
 });
 
+// Pasta de trabalho dos testes dentro de infra/ (ignorada pelo Git), não no temp do sistema.
+const PASTA_TESTE = join(fileURLToPath(new URL('..', import.meta.url)), '.cache-testes');
+
 describe('codigoPython (empacotamento local)', () => {
+  beforeAll(() => {
+    mkdirSync(PASTA_TESTE, { recursive: true });
+  });
+
   const temporarios: string[] = [];
   afterEach(() => {
     for (const t of temporarios.splice(0)) rmSync(t, { recursive: true, force: true });
   });
 
   it('exports the lock, installs ARM64 wheels, copies the modules and zips outside cdk.out', () => {
-    const cache = mkdtempSync(join(tmpdir(), 'cache-'));
+    const cache = mkdtempSync(join(PASTA_TESTE, 'cache-'));
     temporarios.push(cache);
     const chamadas: string[][] = [];
     let pacote = '';
@@ -291,7 +298,7 @@ describe('codigoPython (empacotamento local)', () => {
   });
 
   it('does not leave a partial zip when a step fails', () => {
-    const cache = mkdtempSync(join(tmpdir(), 'cache-'));
+    const cache = mkdtempSync(join(PASTA_TESTE, 'cache-'));
     temporarios.push(cache);
     expect(() =>
       empacotarZip(
