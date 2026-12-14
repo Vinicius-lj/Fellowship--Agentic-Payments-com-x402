@@ -1,0 +1,584 @@
+{
+  "rede": "eip155:84532",
+  "ativo": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "pay_to": "0x1111111111111111111111111111111111111111",
+  "unidade_preco_consulta": "USDC",
+  "unidade_preco_frete": "BRL",
+  "cidades": {
+    "SAO": "São Paulo/SP",
+    "RIO": "Rio de Janeiro/RJ",
+    "BHZ": "Belo Horizonte/MG",
+    "CWB": "Curitiba/PR",
+    "POA": "Porto Alegre/RS",
+    "REC": "Recife/PE",
+    "MAO": "Manaus/AM",
+    "FOR": "Fortaleza/CE",
+    "SSA": "Salvador/BA",
+    "BSB": "Brasília/DF",
+    "FLN": "Florianópolis/SC"
+  },
+  "rotas": [
+    {
+      "id": "SAO-RIO",
+      "origem": "SAO",
+      "destino": "RIO",
+      "distancia_km": 430
+    },
+    {
+      "id": "SAO-BHZ",
+      "origem": "SAO",
+      "destino": "BHZ",
+      "distancia_km": 590
+    },
+    {
+      "id": "SAO-CWB",
+      "origem": "SAO",
+      "destino": "CWB",
+      "distancia_km": 410
+    },
+    {
+      "id": "SAO-POA",
+      "origem": "SAO",
+      "destino": "POA",
+      "distancia_km": 1120
+    },
+    {
+      "id": "SAO-REC",
+      "origem": "SAO",
+      "destino": "REC",
+      "distancia_km": 2660
+    },
+    {
+      "id": "SAO-MAO",
+      "origem": "SAO",
+      "destino": "MAO",
+      "distancia_km": 3880
+    },
+    {
+      "id": "RIO-BHZ",
+      "origem": "RIO",
+      "destino": "BHZ",
+      "distancia_km": 440
+    },
+    {
+      "id": "SAO-FOR",
+      "origem": "SAO",
+      "destino": "FOR",
+      "distancia_km": 3010
+    },
+    {
+      "id": "SAO-SSA",
+      "origem": "SAO",
+      "destino": "SSA",
+      "distancia_km": 1960
+    },
+    {
+      "id": "SAO-BSB",
+      "origem": "SAO",
+      "destino": "BSB",
+      "distancia_km": 1015
+    },
+    {
+      "id": "SAO-FLN",
+      "origem": "SAO",
+      "destino": "FLN",
+      "distancia_km": 700
+    },
+    {
+      "id": "RIO-FOR",
+      "origem": "RIO",
+      "destino": "FOR",
+      "distancia_km": 2800
+    },
+    {
+      "id": "RIO-SSA",
+      "origem": "RIO",
+      "destino": "SSA",
+      "distancia_km": 1650
+    },
+    {
+      "id": "REC-FOR",
+      "origem": "REC",
+      "destino": "FOR",
+      "distancia_km": 800
+    },
+    {
+      "id": "FOR-REC",
+      "origem": "FOR",
+      "destino": "REC",
+      "distancia_km": 800
+    },
+    {
+      "id": "BHZ-BSB",
+      "origem": "BHZ",
+      "destino": "BSB",
+      "distancia_km": 740
+    },
+    {
+      "id": "CWB-POA",
+      "origem": "CWB",
+      "destino": "POA",
+      "distancia_km": 710
+    },
+    {
+      "id": "CWB-FLN",
+      "origem": "CWB",
+      "destino": "FLN",
+      "distancia_km": 300
+    }
+  ],
+  "ofertas": [
+    {
+      "id": "rede-economica",
+      "metodo": "POST",
+      "caminho": "/rede-economica/cotacoes",
+      "fornecedor": "Rede Econômica",
+      "descricao": "Cotações por rota, peso e volume: preço (R$) e prazo em dias.",
+      "preco_usdc": "0.01",
+      "preco_atomico": "10000",
+      "atualizado_em": "2026-12-01",
+      "cobertura": [
+        {
+          "rota": "SAO-RIO",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Cargas Jequitibá"
+          ],
+          "prazo_dias_min": 2,
+          "prazo_dias_max": 4
+        },
+        {
+          "rota": "SAO-BHZ",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Cargas Jequitibá"
+          ],
+          "prazo_dias_min": 2,
+          "prazo_dias_max": 4
+        },
+        {
+          "rota": "SAO-CWB",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária"
+          ],
+          "prazo_dias_min": 2,
+          "prazo_dias_max": 3
+        },
+        {
+          "rota": "SAO-POA",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária"
+          ],
+          "prazo_dias_min": 3,
+          "prazo_dias_max": 5
+        },
+        {
+          "rota": "SAO-REC",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ],
+          "prazo_dias_min": 8,
+          "prazo_dias_max": 9
+        },
+        {
+          "rota": "SAO-MAO",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ],
+          "prazo_dias_min": 11,
+          "prazo_dias_max": 12
+        },
+        {
+          "rota": "RIO-BHZ",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Cargas Jequitibá"
+          ],
+          "prazo_dias_min": 2,
+          "prazo_dias_max": 4
+        },
+        {
+          "rota": "SAO-FOR",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ],
+          "prazo_dias_min": 9,
+          "prazo_dias_max": 10
+        },
+        {
+          "rota": "SAO-SSA",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ],
+          "prazo_dias_min": 7,
+          "prazo_dias_max": 7
+        },
+        {
+          "rota": "SAO-BSB",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Cargas Jequitibá"
+          ],
+          "prazo_dias_min": 3,
+          "prazo_dias_max": 5
+        },
+        {
+          "rota": "SAO-FLN",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária"
+          ],
+          "prazo_dias_min": 3,
+          "prazo_dias_max": 4
+        },
+        {
+          "rota": "RIO-FOR",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ],
+          "prazo_dias_min": 9,
+          "prazo_dias_max": 9
+        },
+        {
+          "rota": "RIO-SSA",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ],
+          "prazo_dias_min": 6,
+          "prazo_dias_max": 7
+        },
+        {
+          "rota": "REC-FOR",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ],
+          "prazo_dias_min": 4,
+          "prazo_dias_max": 4
+        },
+        {
+          "rota": "FOR-REC",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ],
+          "prazo_dias_min": 4,
+          "prazo_dias_max": 4
+        },
+        {
+          "rota": "BHZ-BSB",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária"
+          ],
+          "prazo_dias_min": 3,
+          "prazo_dias_max": 4
+        },
+        {
+          "rota": "CWB-POA",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária"
+          ],
+          "prazo_dias_min": 3,
+          "prazo_dias_max": 4
+        },
+        {
+          "rota": "CWB-FLN",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária"
+          ],
+          "prazo_dias_min": 2,
+          "prazo_dias_max": 3
+        }
+      ]
+    },
+    {
+      "id": "rede-expressa",
+      "metodo": "POST",
+      "caminho": "/rede-expressa/cotacoes",
+      "fornecedor": "Rede Expressa",
+      "descricao": "Cotações com janela de coleta e data/hora prevista de entrega.",
+      "preco_usdc": "0.03",
+      "preco_atomico": "30000",
+      "atualizado_em": "2026-12-01",
+      "cobertura": [
+        {
+          "rota": "SAO-RIO",
+          "transportadoras": [
+            "Expresso Colibri",
+            "Expresso Gavião"
+          ],
+          "transito_horas_min": 11,
+          "transito_horas_max": 14
+        },
+        {
+          "rota": "SAO-BHZ",
+          "transportadoras": [
+            "Expresso Colibri",
+            "Expresso Gavião"
+          ],
+          "transito_horas_min": 13,
+          "transito_horas_max": 16
+        },
+        {
+          "rota": "SAO-CWB",
+          "transportadoras": [
+            "Expresso Colibri",
+            "Expresso Gavião"
+          ],
+          "transito_horas_min": 10,
+          "transito_horas_max": 13
+        },
+        {
+          "rota": "SAO-POA",
+          "transportadoras": [
+            "Expresso Colibri"
+          ],
+          "transito_horas_min": 20,
+          "transito_horas_max": 20
+        },
+        {
+          "rota": "RIO-BHZ",
+          "transportadoras": [
+            "Expresso Colibri"
+          ],
+          "transito_horas_min": 11,
+          "transito_horas_max": 11
+        },
+        {
+          "rota": "SAO-BSB",
+          "transportadoras": [
+            "Expresso Colibri",
+            "Expresso Gavião"
+          ],
+          "transito_horas_min": 19,
+          "transito_horas_max": 23
+        },
+        {
+          "rota": "SAO-FLN",
+          "transportadoras": [
+            "Expresso Colibri",
+            "Expresso Gavião"
+          ],
+          "transito_horas_min": 14,
+          "transito_horas_max": 18
+        },
+        {
+          "rota": "REC-FOR",
+          "transportadoras": [
+            "Expresso Colibri"
+          ],
+          "transito_horas_min": 16,
+          "transito_horas_max": 16
+        },
+        {
+          "rota": "FOR-REC",
+          "transportadoras": [
+            "Expresso Colibri"
+          ],
+          "transito_horas_min": 16,
+          "transito_horas_max": 16
+        },
+        {
+          "rota": "BHZ-BSB",
+          "transportadoras": [
+            "Expresso Colibri"
+          ],
+          "transito_horas_min": 15,
+          "transito_horas_max": 15
+        },
+        {
+          "rota": "CWB-POA",
+          "transportadoras": [
+            "Expresso Colibri"
+          ],
+          "transito_horas_min": 15,
+          "transito_horas_max": 15
+        },
+        {
+          "rota": "CWB-FLN",
+          "transportadoras": [
+            "Expresso Colibri",
+            "Expresso Gavião"
+          ],
+          "transito_horas_min": 9,
+          "transito_horas_max": 11
+        }
+      ]
+    },
+    {
+      "id": "historico-pontualidade",
+      "metodo": "GET",
+      "caminho": "/historico/pontualidade",
+      "fornecedor": "Histórico de Pontualidade",
+      "descricao": "% de entregas no prazo por transportadora e rota, com período e amostra.",
+      "preco_usdc": "0.02",
+      "preco_atomico": "20000",
+      "atualizado_em": "2026-12-01",
+      "cobertura": [
+        {
+          "rota": "SAO-RIO",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Cargas Jequitibá",
+            "Expresso Colibri",
+            "Expresso Gavião"
+          ]
+        },
+        {
+          "rota": "SAO-BHZ",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Cargas Jequitibá",
+            "Expresso Colibri",
+            "Expresso Gavião"
+          ]
+        },
+        {
+          "rota": "SAO-CWB",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Expresso Colibri",
+            "Expresso Gavião"
+          ]
+        },
+        {
+          "rota": "SAO-POA",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Expresso Colibri"
+          ]
+        },
+        {
+          "rota": "SAO-REC",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ]
+        },
+        {
+          "rota": "SAO-MAO",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ]
+        },
+        {
+          "rota": "RIO-BHZ",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Cargas Jequitibá",
+            "Expresso Colibri"
+          ]
+        },
+        {
+          "rota": "SAO-FOR",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ]
+        },
+        {
+          "rota": "SAO-SSA",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ]
+        },
+        {
+          "rota": "SAO-BSB",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Cargas Jequitibá",
+            "Expresso Colibri",
+            "Expresso Gavião"
+          ]
+        },
+        {
+          "rota": "SAO-FLN",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Expresso Colibri",
+            "Expresso Gavião"
+          ]
+        },
+        {
+          "rota": "RIO-FOR",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ]
+        },
+        {
+          "rota": "RIO-SSA",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá"
+          ]
+        },
+        {
+          "rota": "REC-FOR",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá",
+            "Expresso Colibri"
+          ]
+        },
+        {
+          "rota": "FOR-REC",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Cargas Jequitibá",
+            "Expresso Colibri"
+          ]
+        },
+        {
+          "rota": "BHZ-BSB",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Expresso Colibri"
+          ]
+        },
+        {
+          "rota": "CWB-POA",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Expresso Colibri"
+          ]
+        },
+        {
+          "rota": "CWB-FLN",
+          "transportadoras": [
+            "Transportadora Ipê",
+            "Rodoviário Araucária",
+            "Expresso Colibri",
+            "Expresso Gavião"
+          ]
+        }
+      ]
+    }
+  ]
+}

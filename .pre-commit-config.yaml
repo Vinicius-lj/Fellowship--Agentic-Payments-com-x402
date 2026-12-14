@@ -67,6 +67,17 @@ repos:
         entry: bash -c 'cd infra && node_modules/.bin/eslint --fix "${@#infra/}"' --
         language: system
         files: ^infra/.*\.ts$
+      # frontend/ (site local, JS sem build): versões do package-lock (rode `npm ci` em frontend/ antes).
+      - id: prettier-frontend
+        name: prettier (frontend)
+        entry: frontend/node_modules/.bin/prettier --write --ignore-unknown --ignore-path frontend/.prettierignore
+        language: system
+        files: ^frontend/
+      - id: eslint-frontend
+        name: eslint (frontend)
+        entry: bash -c 'cd frontend && node_modules/.bin/eslint --fix "${@#frontend/}"' --
+        language: system
+        files: ^frontend/.*\.js$
       - id: tsc
         name: tsc --noEmit (infra)
         entry: bash -c 'cd infra && npm run --silent typecheck'

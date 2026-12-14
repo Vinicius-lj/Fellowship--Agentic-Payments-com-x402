@@ -9,74 +9,815 @@
       content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.execute-api.us-east-1.amazonaws.com https://*.amazoncognito.com; base-uri 'self'; form-action 'self'"
     />
     <meta name="referrer" content="no-referrer" />
-    <title>Buyer de Logística · x402</title>
+    <meta name="color-scheme" content="light dark" />
+    <title>Frete x402 · cotação inteligente de frete</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fontes/fraunces.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fontes/manrope.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="estilo.css" />
+    <script src="tema.js"></script>
+    <script src="logica.js" defer></script>
+    <script src="mapa.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
-    <header>
-      <h1>Buyer de Logística <small>x402 · Base Sepolia</small></h1>
-      <div id="sessao">
-        <span id="usuario"></span>
-        <button id="entrar" type="button">Entrar</button>
-        <button id="sair" type="button" hidden>Sair</button>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <header class="topo">
+      <div class="topo-interno">
+        <a class="marca" href="#cotar" aria-label="Frete x402, início">
+          <svg class="marca-logo" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" class="marca-fundo" />
+            <path
+              d="M7 20.5h3.2m11.6 0H25V16l-3-4h-4.5v8.5M7 11h10.5v9.5h-5.7"
+              class="marca-traco"
+            />
+            <circle cx="11" cy="21" r="2" class="marca-roda" />
+            <circle cx="21" cy="21" r="2" class="marca-roda" />
+          </svg>
+          <span class="marca-nome">Frete<b>x402</b></span>
+        </a>
+
+        <nav class="abas" role="tablist" aria-label="Seções do site">
+          <a id="aba-cotar" role="tab" href="#cotar" aria-controls="painel-cotar">Cotar frete</a>
+          <a id="aba-dev" role="tab" href="#dev" aria-controls="painel-dev">Para desenvolvedores</a>
+        </nav>
+
+        <div class="sessao" id="sessao">
+          <span class="selo-rede" title="Pagamentos só na rede de teste">
+            <span class="ponto" aria-hidden="true"></span>Base Sepolia
+          </span>
+          <button
+            id="tema"
+            class="botao-icone"
+            type="button"
+            aria-label="Alternar tema claro/escuro"
+            title="Alternar tema"
+          >
+            <svg class="icone-sol" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.2" />
+              <path
+                d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"
+              />
+            </svg>
+            <svg class="icone-lua" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z" />
+            </svg>
+          </button>
+          <span id="usuario" class="usuario"></span>
+          <button id="entrar" class="botao botao-primario botao-pequeno" type="button">
+            Entrar
+          </button>
+          <button id="sair" class="botao botao-fantasma botao-pequeno" type="button" hidden>
+            Sair
+          </button>
+        </div>
       </div>
     </header>
 
-    <main>
-      <p id="aviso" class="aviso" hidden></p>
+    <main id="conteudo">
+      <p id="aviso" class="aviso" role="alert" hidden></p>
 
-      <section id="area" hidden>
-        <form id="pedido">
-          <h2>Pedido de frete</h2>
-          <label>
-            Pedido em texto
-            <textarea name="texto" rows="2" maxlength="1000">entregar até sexta 12h, aceito pagar até R$ 10 a mais por melhor pontualidade</textarea>
-          </label>
-          <div class="grade">
-            <label>Origem <select name="origem"></select></label>
-            <label>Destino <select name="destino"></select></label>
-            <label>Peso (kg) <input name="peso_kg" type="number" min="0.1" step="0.1" value="10" /></label>
-            <label>Volume (m³) <input name="volume_m3" type="number" min="0.001" step="0.001" value="0.05" /></label>
-            <label>Coleta <input name="data_coleta" type="date" /></label>
-            <label>Entregar até <input name="prazo" type="datetime-local" required /></label>
-            <label>Aceito pagar a mais (R$) <input name="tolerancia_brl" type="number" min="0" step="1" value="10" /></label>
-            <label>
-              Modo
-              <select name="modo">
-                <option value="regras">Regras (determinístico)</option>
-                <option value="agente">Agente (Bedrock)</option>
-              </select>
-            </label>
+      <!-- ======================= Cotar frete ======================= -->
+      <section id="painel-cotar" class="painel" role="tabpanel" aria-labelledby="aba-cotar">
+        <div id="boas-vindas" class="heroi">
+          <div class="heroi-grade">
+            <div>
+              <p class="sobretitulo">Agente comprador · pagamentos x402</p>
+              <h1>Frete que se <em>paga sozinho.</em></h1>
+              <p class="heroi-texto">
+                Descreva o envio e o prazo. O agente lê o catálogo grátis, compra em USDC de teste
+                só a informação que muda a decisão e responde com a transportadora, o motivo e
+                quanto gastou, sempre dentro do teto que você definiu.
+              </p>
+              <div class="heroi-acoes">
+                <button id="entrar-heroi" class="botao botao-primario" type="button">
+                  Pedir cotação
+                </button>
+                <a class="botao botao-link" href="#dev"
+                  >Ver a API <span aria-hidden="true">→</span></a
+                >
+              </div>
+            </div>
+            <figure class="mapa-figura">
+              <svg
+                id="mapa-heroi"
+                class="mapa"
+                role="img"
+                aria-label="Mapa do Brasil com as cidades do catálogo"
+              ></svg>
+              <figcaption>Cidades e rotas lidas do catálogo do seller.</figcaption>
+            </figure>
           </div>
-          <button type="submit">Pedir cotação</button>
-        </form>
 
-        <details id="opcoes">
-          <summary>Opções avançadas</summary>
-          <form id="config">
-            <label>
-              Teto de gasto por tarefa (USDC de teste)
-              <input name="teto_usdc" type="number" min="0" max="1" step="0.01" required />
-            </label>
-            <p class="dica">
-              Vale para as próximas tarefas. 0 desativa compras. Definido só aqui, no backend
-              autenticado: nada que você escreva no pedido muda este valor.
-            </p>
-            <button type="submit">Salvar teto</button>
-            <span id="config-status" role="status"></span>
-          </form>
-        </details>
+          <div id="numeros" class="numeros" hidden>
+            <div>
+              <p class="numero" id="num-preco"></p>
+              <p class="numero-rotulo">USDC por consulta, a partir de</p>
+            </div>
+            <div>
+              <p class="numero" id="num-cidades"></p>
+              <p class="numero-rotulo">cidades atendidas</p>
+            </div>
+            <div>
+              <p class="numero" id="num-rotas"></p>
+              <p class="numero-rotulo">rotas no catálogo</p>
+            </div>
+          </div>
 
-        <section id="resultado" hidden>
-          <h2>Resultado <small id="status"></small></h2>
-          <dl id="detalhes"></dl>
-          <h3>Compras x402</h3>
-          <ul id="compras"></ul>
-          <h3>Bloqueios</h3>
-          <ul id="bloqueios"></ul>
-        </section>
+          <ol class="passos-heroi">
+            <li>
+              <span class="passo-num">1</span>
+              <strong>Catálogo grátis primeiro</strong>
+              <span>Se a cobertura e os prazos já resolvem, a resposta sai sem gastar nada.</span>
+            </li>
+            <li>
+              <span class="passo-num">2</span>
+              <strong>Compra x402 com teto</strong>
+              <span
+                >Cada consulta paga passa pela carteira com teto por tarefa, validada antes de
+                assinar.</span
+              >
+            </li>
+            <li>
+              <span class="passo-num">3</span>
+              <strong>Decisão explicada</strong>
+              <span>Escolha, motivo, dado pago que mudou a decisão e o total gasto.</span>
+            </li>
+          </ol>
+        </div>
+
+        <div id="area" hidden>
+          <div class="grade-cotar">
+            <form id="pedido" class="cartao" novalidate>
+              <div class="cartao-cabeca">
+                <h2>Pedido de frete</h2>
+                <p class="dica">Preço do frete em R$; consultas pagas em USDC de teste.</p>
+              </div>
+
+              <label class="campo campo-largo">
+                <span>Pedido em texto</span>
+                <textarea name="texto" rows="2" maxlength="1000">
+entregar até sexta 12h, aceito pagar até R$ 10 a mais por melhor pontualidade</textarea>
+              </label>
+
+              <fieldset class="rota-campos">
+                <legend>Rota</legend>
+                <div class="rota-linha">
+                  <label class="campo">
+                    <span>Origem</span>
+                    <select name="origem" required></select>
+                  </label>
+                  <button
+                    id="inverter"
+                    class="botao-icone botao-inverter"
+                    type="button"
+                    aria-label="Inverter origem e destino"
+                    title="Inverter origem e destino"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M7 7h12m0 0-3.5-3.5M19 7l-3.5 3.5M17 17H5m0 0 3.5 3.5M5 17l3.5-3.5"
+                      />
+                    </svg>
+                  </button>
+                  <label class="campo">
+                    <span>Destino</span>
+                    <select name="destino" required></select>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="grade-campos">
+                <label class="campo">
+                  <span>Peso (kg)</span>
+                  <input name="peso_kg" type="number" min="0.1" step="0.1" value="10" required />
+                </label>
+                <label class="campo">
+                  <span>Volume (m³)</span>
+                  <input
+                    name="volume_m3"
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    value="0.05"
+                    required
+                  />
+                </label>
+                <label class="campo">
+                  <span>Coleta</span>
+                  <input name="data_coleta" type="date" />
+                </label>
+                <label class="campo">
+                  <span>Entregar até</span>
+                  <input name="prazo" type="datetime-local" required />
+                </label>
+                <label class="campo">
+                  <span>Aceito pagar a mais (R$)</span>
+                  <input name="tolerancia_brl" type="number" min="0" step="1" value="10" />
+                </label>
+                <label class="campo">
+                  <span>Modo</span>
+                  <select name="modo">
+                    <option value="regras">Regras (determinístico)</option>
+                    <option value="agente">Agente (Bedrock)</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="rodape-form">
+                <button type="submit" class="botao botao-primario">
+                  <span class="giro" aria-hidden="true"></span>
+                  <span class="rotulo-botao">Pedir cotação</span>
+                </button>
+                <span class="dica">O teto de gasto não vem do pedido: fica no backend.</span>
+              </div>
+            </form>
+
+            <aside class="lateral">
+              <section id="rota-info" class="cartao cartao-rota" aria-live="polite">
+                <div class="cartao-cabeca">
+                  <h2>Catálogo grátis</h2>
+                  <p id="rota-titulo" class="dica">Escolha uma rota.</p>
+                </div>
+                <svg
+                  id="mapa-rota"
+                  class="mapa mapa-compacto"
+                  role="img"
+                  aria-label="Mapa do Brasil com a rota escolhida"
+                ></svg>
+                <p id="catalogo-falta" class="aviso-suave" hidden></p>
+                <dl id="rota-detalhes" class="rota-detalhes"></dl>
+              </section>
+
+              <details id="opcoes" class="cartao opcoes">
+                <summary>
+                  <span>Opções avançadas</span>
+                  <span id="teto-resumo" class="chip"></span>
+                </summary>
+                <form id="config">
+                  <label class="campo">
+                    <span>Teto de gasto por tarefa (USDC de teste)</span>
+                    <input name="teto_usdc" type="number" min="0" max="1" step="0.01" required />
+                  </label>
+                  <p class="dica">
+                    Vale para as próximas tarefas. 0 desativa compras. Definido só aqui, no backend
+                    autenticado: nada que você escreva no pedido muda este valor.
+                  </p>
+                  <div class="rodape-form">
+                    <button type="submit" class="botao botao-secundario">Salvar teto</button>
+                    <span id="config-status" class="dica" role="status"></span>
+                  </div>
+                </form>
+              </details>
+            </aside>
+          </div>
+
+          <section id="resultado" class="cartao resultado" hidden aria-live="polite">
+            <div class="resultado-cabeca">
+              <h2>Resultado</h2>
+              <span id="status" class="pilula"></span>
+            </div>
+
+            <ol id="etapas" class="etapas" aria-label="Andamento da tarefa">
+              <li>Pedido enviado</li>
+              <li>Agente decidindo</li>
+              <li>Resposta pronta</li>
+            </ol>
+
+            <div class="resultado-grade">
+              <div class="decisao">
+                <p class="rotulo">Transportadora escolhida</p>
+                <p id="escolha" class="escolha">—</p>
+                <p id="motivo" class="motivo" hidden></p>
+                <div id="decisivo" class="destaque" hidden>
+                  <p class="rotulo">Dado pago que mudou a decisão</p>
+                  <p id="decisivo-texto"></p>
+                </div>
+                <p id="resposta" class="resposta" hidden></p>
+                <p id="erro" class="erro" hidden></p>
+                <ul id="observacoes" class="observacoes" hidden></ul>
+              </div>
+
+              <div class="orcamento">
+                <p class="rotulo">Total gasto (ledger)</p>
+                <p class="gasto"><span id="gasto">0</span> <small>USDC de teste</small></p>
+                <div
+                  id="medidor"
+                  class="medidor"
+                  role="meter"
+                  aria-label="Gasto em relação ao teto"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="0"
+                >
+                  <span class="medidor-barra"></span>
+                </div>
+                <p class="dica">teto da tarefa <span id="teto">0</span> USDC</p>
+              </div>
+            </div>
+
+            <div class="colunas-compras">
+              <div>
+                <h3>Compras x402 <span id="compras-total" class="chip"></span></h3>
+                <ol id="compras" class="linha-tempo"></ol>
+              </div>
+              <div>
+                <h3>Bloqueios antes de assinar</h3>
+                <ul id="bloqueios" class="bloqueios"></ul>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ======================= Para desenvolvedores ======================= -->
+      <section
+        id="painel-dev"
+        class="painel painel-dev"
+        role="tabpanel"
+        aria-labelledby="aba-dev"
+        hidden
+      >
+        <div class="dev-heroi">
+          <p class="sobretitulo">API pública · pague por consulta</p>
+          <h1>Cotações de frete <em>via HTTP 402.</em></h1>
+          <p class="heroi-texto">
+            Sem cadastro e sem chave de API: cada consulta é paga na hora, em USDC, com o protocolo
+            <a href="https://docs.x402.org" target="_blank" rel="noopener noreferrer">x402</a>. Seu
+            cliente pede o recurso, recebe o preço no <code>402 Payment Required</code>, assina a
+            autorização de pagamento e repete o pedido.
+          </p>
+          <p class="alerta">
+            <strong>Ambiente de teste.</strong> Esta API cobra USDC de teste na
+            <strong>Base Sepolia</strong> (<code>eip155:84532</code>) e devolve dados fictícios. Uma
+            versão de produção usaria a <strong>Base Mainnet</strong> (<code>eip155:8453</code>) com
+            USDC real; veja <a href="#dev-producao">Produção</a>.
+          </p>
+        </div>
+
+        <div class="dev-layout">
+          <nav class="dev-indice" aria-label="Índice da documentação">
+            <p class="rotulo">Nesta página</p>
+            <a href="#dev-fluxo">Como funciona o 402</a>
+            <a href="#dev-endpoints">Endpoints e preços</a>
+            <a href="#dev-curl">Exemplos com curl</a>
+            <a href="#dev-python">Exemplo em Python</a>
+            <a href="#dev-respostas">Respostas e erros</a>
+            <a href="#dev-auth">Autenticação</a>
+            <a href="#dev-sepolia">Testar na Base Sepolia</a>
+            <a href="#dev-producao">Produção</a>
+          </nav>
+
+          <article class="dev-conteudo">
+            <section id="dev-fluxo" class="doc">
+              <h2>Como funciona o 402</h2>
+              <p>
+                O x402 usa o código HTTP <code>402 Payment Required</code> para negociar o pagamento
+                dentro da própria requisição. Esta API segue a versão 2 do protocolo, esquema
+                <code>exact</code> (valor fixo por consulta).
+              </p>
+              <ol class="fluxo">
+                <li>
+                  <span class="fluxo-num">1</span>
+                  <div>
+                    <strong>Pedido sem pagamento</strong>
+                    <p>
+                      O cliente chama a rota paga normalmente. O servidor responde
+                      <code>402</code> com o cabeçalho <code>PAYMENT-REQUIRED</code> (JSON em
+                      Base64) dizendo rede, ativo, destinatário (<code>payTo</code>) e valor.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="fluxo-num">2</span>
+                  <div>
+                    <strong>Conferir e assinar</strong>
+                    <p>
+                      O cliente confere a oferta (rede, ativo, destinatário, valor igual ao do
+                      catálogo, dentro do orçamento) e assina uma autorização EIP-3009
+                      (<code>transferWithAuthorization</code>) do USDC. Nada é transferido ainda.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="fluxo-num">3</span>
+                  <div>
+                    <strong>Repetir com o pagamento</strong>
+                    <p>
+                      O mesmo pedido volta com o cabeçalho <code>PAYMENT-SIGNATURE</code>. O
+                      servidor verifica a assinatura no facilitador x402.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="fluxo-num">4</span>
+                  <div>
+                    <strong>Liquidar e entregar</strong>
+                    <p>
+                      O facilitador liquida na Base (e paga o gás). A resposta <code>200</code> traz
+                      o dado e o cabeçalho <code>PAYMENT-RESPONSE</code> com o hash da transação. Se
+                      a rota responder erro 4xx (ex.: rota fora da cobertura), a liquidação é
+                      cancelada e nada é cobrado.
+                    </p>
+                  </div>
+                </li>
+              </ol>
+              <div class="info-rede" id="info-rede">
+                <div>
+                  <span class="rotulo">Rede</span><code data-catalogo="rede">eip155:84532</code>
+                </div>
+                <div>
+                  <span class="rotulo">Ativo (USDC)</span
+                  ><code data-catalogo="ativo">0x036CbD53842c5426634e7929541eC2318f3dCF7e</code>
+                </div>
+                <div>
+                  <span class="rotulo">Recebedor (payTo)</span
+                  ><code data-catalogo="payTo">veja GET /catalogo</code>
+                </div>
+                <div>
+                  <span class="rotulo">Facilitador</span><code>https://x402.org/facilitator</code>
+                </div>
+              </div>
+            </section>
+
+            <section id="dev-endpoints" class="doc">
+              <h2>Endpoints e preços</h2>
+              <p>
+                URL base: a saída <code>SellerUrl</code> do deploy (no exemplo,
+                <code>$SELLER</code>, terminando em <code>/</code>). Preço de consulta em
+                <strong>USDC de teste</strong>; preço de frete nas respostas em <strong>R$</strong>.
+              </p>
+              <div class="tabela-rolagem">
+                <table class="tabela">
+                  <thead>
+                    <tr>
+                      <th scope="col">Rota</th>
+                      <th scope="col">Preço por consulta</th>
+                      <th scope="col">O que devolve</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="metodo get">GET</span><code>/catalogo</code></td>
+                      <td><span class="chip chip-gratis">grátis</span></td>
+                      <td>Cidades, rotas, cobertura, preço e data de atualização de cada oferta</td>
+                    </tr>
+                    <tr>
+                      <td><span class="metodo get">GET</span><code>/health</code></td>
+                      <td><span class="chip chip-gratis">grátis</span></td>
+                      <td><code>{"status": "ok"}</code></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="metodo post">POST</span><code>/rede-economica/cotacoes</code>
+                      </td>
+                      <td>
+                        <span class="chip" data-preco="rede-economica">0,01</span>
+                        USDC
+                      </td>
+                      <td>Rede Econômica: preço (R$) e prazo em dias por transportadora</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="metodo post">POST</span><code>/rede-expressa/cotacoes</code>
+                      </td>
+                      <td>
+                        <span class="chip" data-preco="rede-expressa">0,03</span>
+                        USDC
+                      </td>
+                      <td>Rede Expressa: preço (R$), janela de coleta e entrega prevista</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="metodo get">GET</span><code>/historico/pontualidade</code>
+                      </td>
+                      <td>
+                        <span class="chip" data-preco="historico-pontualidade">0,02</span>
+                        USDC
+                      </td>
+                      <td>% de entregas no prazo por transportadora e rota, período e amostra</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <h3>Corpo das cotações</h3>
+              <p>
+                As duas rotas de cotação recebem o mesmo JSON. <code>origem</code> e
+                <code>destino</code> são códigos de 3 letras do <code>/catalogo</code> e a rota tem
+                sentido (<code>REC→FOR</code> e <code>FOR→REC</code> são rotas diferentes).
+              </p>
+              <div class="codigo">
+                <pre><code>{
+  "origem": "SAO",          // código da cidade de origem
+  "destino": "FOR",         // código da cidade de destino
+  "peso_kg": 10,            // &gt; 0 e ≤ 30000
+  "volume_m3": 0.05,        // &gt; 0 e ≤ 120
+  "data_coleta": "2026-12-14" // só na expressa; padrão: hoje (horário de Brasília)
+}</code></pre>
+              </div>
+              <p>
+                <code>/historico/pontualidade</code> recebe os parâmetros de consulta
+                <code>transportadora</code> (nome exato, como vem da cotação) e
+                <code>rota</code> (ex.: <code>SAO-FOR</code>).
+              </p>
+
+              <h3>Cidades atendidas</h3>
+              <p class="dica" id="cidades-dev-dica">
+                Lidas do catálogo deste ambiente (<code>frontend/catalogo.json</code>).
+              </p>
+              <ul id="cidades-dev" class="lista-chips"></ul>
+            </section>
+
+            <section id="dev-curl" class="doc">
+              <h2>Exemplos com curl</h2>
+              <p>
+                Defina a URL base uma vez. O catálogo é grátis; as rotas pagas respondem
+                <code>402</code> com a oferta no cabeçalho.
+              </p>
+              <div class="codigo">
+                <pre><code>SELLER=https://SEU-ID.execute-api.us-east-1.amazonaws.com/   # saída SellerUrl
+
+# 1. Catálogo (grátis)
+curl -s "${SELLER}catalogo" | jq '.cidades, .ofertas[] | {id, preco_usdc}'
+
+# 2. Rota paga sem pagamento: HTTP 402
+curl -i -X POST "${SELLER}rede-economica/cotacoes" \
+  -H "content-type: application/json" \
+  -d '{"origem":"SAO","destino":"FOR","peso_kg":10,"volume_m3":0.05}'
+
+# 3. Ler a oferta: o cabeçalho PAYMENT-REQUIRED é JSON em Base64
+curl -s -D - -o /dev/null -X POST "${SELLER}rede-economica/cotacoes" \
+  -H "content-type: application/json" \
+  -d '{"origem":"SAO","destino":"FOR","peso_kg":10,"volume_m3":0.05}' \
+  | grep -i '^payment-required:' | cut -d' ' -f2 | tr -d '\r' | base64 -d | jq</code></pre>
+              </div>
+              <p>A oferta decodificada (o <code>amount</code> está em unidades de 6 casas):</p>
+              <div class="codigo">
+                <pre><code>{
+  "x402Version": 2,
+  "error": "Payment required",
+  "resource": {
+    "url": "https://SEU-ID.execute-api.us-east-1.amazonaws.com/rede-economica/cotacoes",
+    "description": "Cotações por rota, peso e volume: preço (R$) e prazo em dias.",
+    "mimeType": "application/json"
+  },
+  "accepts": [{
+    "scheme": "exact",
+    "network": "eip155:84532",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "amount": "10000",
+    "payTo": "0x…",
+    "maxTimeoutSeconds": 120,
+    "extra": { "name": "USDC", "version": "2" }
+  }]
+}</code></pre>
+              </div>
+              <p>
+                O curl sozinho não assina: a assinatura EIP-712 precisa de uma carteira. Para pagar,
+                use um cliente x402 (exemplo em Python abaixo) ou, neste repositório,
+                <code
+                  >uv run python -m compra_dev comprar rede-economica --origem SAO --destino
+                  FOR</code
+                >, que usa uma carteira efêmera de teste.
+              </p>
+            </section>
+
+            <section id="dev-python" class="doc">
+              <h2>Exemplo em Python</h2>
+              <p>
+                Com o SDK oficial (<code>pip install "x402[httpx,evm]"</code>), o cliente HTTP trata
+                o 402 sozinho: lê a oferta, assina e repete. A política <code>max_amount</code>
+                recusa qualquer oferta acima do valor esperado antes de assinar.
+              </p>
+              <div class="codigo">
+                <pre><code>import asyncio
+from getpass import getpass
+
+from eth_account import Account
+from x402 import max_amount, x402Client
+from x402.http.clients import x402HttpxClient
+from x402.mechanisms.evm import EthAccountSigner
+from x402.mechanisms.evm.exact import ExactEvmScheme
+
+SELLER = "https://SEU-ID.execute-api.us-east-1.amazonaws.com/"
+
+# Carteira de TESTE, só com USDC de teste. A chave é digitada, não fica em arquivo.
+conta = Account.from_key(getpass("Chave da carteira de teste: "))
+
+cliente = x402Client()
+cliente.register("eip155:84532", ExactEvmScheme(EthAccountSigner(conta)))
+cliente.register_policy(max_amount(30_000))  # nunca mais que 0,03 USDC por consulta
+
+
+async def main() -&gt; None:
+    async with x402HttpxClient(cliente, base_url=SELLER, timeout=60) as http:
+        r = await http.post(
+            "rede-economica/cotacoes",
+            json={"origem": "SAO", "destino": "FOR", "peso_kg": 10, "volume_m3": 0.05},
+        )
+        r.raise_for_status()
+        print(r.json())  # cotações em R$
+        print(r.headers.get("payment-response"))  # Base64 com o hash da transação
+
+
+asyncio.run(main())</code></pre>
+              </div>
+              <p class="dica">
+                Em produção, a chave não fica no processo: o buyer deste projeto assina via AWS KMS
+                (<code>KmsEvmSigner</code>) e valida rede, ativo, destinatário, valor e teto antes
+                de pedir a assinatura.
+              </p>
+            </section>
+
+            <section id="dev-respostas" class="doc">
+              <h2>Respostas e erros</h2>
+              <h3><code>200</code> · Rede Econômica</h3>
+              <div class="codigo">
+                <pre><code>[
+  { "transportadora": "Transportadora Ipê", "rota": "SAO-FOR", "preco_brl": 166.95, "prazo_dias": 9 },
+  { "transportadora": "Cargas Jequitibá", "rota": "SAO-FOR", "preco_brl": 181.25, "prazo_dias": 10 }
+]</code></pre>
+              </div>
+              <h3><code>200</code> · Rede Expressa</h3>
+              <div class="codigo">
+                <pre><code>[{
+  "transportadora": "Expresso Colibri",
+  "rota": "REC-FOR",
+  "preco_brl": 141.0,
+  "janela_coleta": { "inicio": "2026-12-14T08:00:00-03:00", "fim": "2026-12-14T12:00:00-03:00" },
+  "entrega_prevista": "2026-12-15T10:00:00-03:00"
+}]</code></pre>
+              </div>
+              <h3><code>200</code> · Histórico de pontualidade</h3>
+              <div class="codigo">
+                <pre><code>{
+  "transportadora": "Transportadora Ipê",
+  "rota": "SAO-FOR",
+  "pct_no_prazo": 74.6,
+  "periodo": "2026-06-01/2026-11-30",
+  "amostra": 188
+}</code></pre>
+              </div>
+
+              <h3>Erros</h3>
+              <div class="tabela-rolagem">
+                <table class="tabela">
+                  <thead>
+                    <tr>
+                      <th scope="col">Código</th>
+                      <th scope="col">Quando</th>
+                      <th scope="col">Cobra?</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>402</code></td>
+                      <td>
+                        Sem pagamento, ou pagamento recusado. O motivo vem no campo
+                        <code>error</code> do novo <code>PAYMENT-REQUIRED</code> (ex.:
+                        <code>insufficient_funds</code>)
+                      </td>
+                      <td>Não</td>
+                    </tr>
+                    <tr>
+                      <td><code>404</code></td>
+                      <td>
+                        <code
+                          >{"erro": "fora_da_cobertura", "detalhe": "Rede Expressa não atende a rota
+                          SAO-FOR"}</code
+                        >
+                      </td>
+                      <td>Não (liquidação cancelada)</td>
+                    </tr>
+                    <tr>
+                      <td><code>422</code></td>
+                      <td>
+                        Corpo ou parâmetro inválido (ex.: <code>peso_kg</code> ≤ 0, código de cidade
+                        fora do padrão), no formato <code>{"detail": [...]}</code> do FastAPI
+                      </td>
+                      <td>Não (liquidação cancelada)</td>
+                    </tr>
+                    <tr>
+                      <td><code>429</code></td>
+                      <td>Limite de requisições do API Gateway; tente de novo com espera</td>
+                      <td>Não</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section id="dev-auth" class="doc">
+              <h2>Autenticação</h2>
+              <p>
+                <strong>API de cotações (seller):</strong> pública. Não há login nem chave: a
+                autorização de cada rota paga é o próprio pagamento x402 verificado.
+              </p>
+              <p>
+                <strong>API do agente comprador (buyer):</strong> é a que este site usa. Toda rota
+                exige um <em>token de acesso</em> do Amazon Cognito no cabeçalho
+                <code>Authorization: Bearer</code>; sem token válido a resposta é <code>401</code>
+                e nada é criado. Não há cadastro público: usuários são convidados pelo
+                administrador.
+              </p>
+              <div class="tabela-rolagem">
+                <table class="tabela">
+                  <thead>
+                    <tr>
+                      <th scope="col">Rota (buyer)</th>
+                      <th scope="col">O que faz</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="metodo get">GET</span><code>/config</code></td>
+                      <td>
+                        Teto de gasto por tarefa em vigor (<code>teto_usdc</code>,
+                        <code>padrao</code>)
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><span class="metodo put">PUT</span><code>/config</code></td>
+                      <td>Grava o teto (<code>{"teto_usdc": "0.05"}</code>; 0 desativa compras)</td>
+                    </tr>
+                    <tr>
+                      <td><span class="metodo post">POST</span><code>/tarefas</code></td>
+                      <td>
+                        Cria a tarefa de frete (<code>202</code> com <code>tarefa_id</code>). Campos
+                        de orçamento no corpo são recusados com <code>400</code>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><span class="metodo get">GET</span><code>/tarefas/{id}</code></td>
+                      <td>Status, escolha, motivo, compras (com hash) e total gasto</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="codigo">
+                <pre><code>API=https://SEU-ID-BUYER.execute-api.us-east-1.amazonaws.com/   # saída ApiUrl
+
+# Sem token: 401 e nenhum efeito
+curl -s -w "\n%{http_code}\n" -X POST "${API}tarefas" -H "content-type: application/json" -d '{}'
+
+# Com o token de acesso do usuário convidado (login hospedado do Cognito, PKCE)
+curl -s -X POST "${API}tarefas" \
+  -H "authorization: Bearer $TOKEN" -H "content-type: application/json" \
+  -d '{"origem":"SAO","destino":"FOR","prazo":"2026-12-28T18:00","data_coleta":"2026-12-14","tolerancia_brl":10}'
+curl -s "${API}tarefas/$TAREFA" -H "authorization: Bearer $TOKEN"</code></pre>
+              </div>
+            </section>
+
+            <section id="dev-sepolia" class="doc">
+              <h2>Testar na Base Sepolia</h2>
+              <ol class="lista-numerada">
+                <li>
+                  Crie uma carteira <strong>só para teste</strong> (ex.: uma conta nova na MetaMask)
+                  e copie o endereço.
+                </li>
+                <li>
+                  Pegue USDC de teste no
+                  <a href="https://faucet.circle.com/" target="_blank" rel="noopener noreferrer"
+                    >faucet da Circle</a
+                  >, rede <em>Base Sepolia</em>. Não precisa de ETH: o facilitador paga o gás.
+                </li>
+                <li>
+                  Chame <code>GET /catalogo</code> e confira rede, ativo e <code>pay_to</code>
+                  antes de pagar.
+                </li>
+                <li>Rode o exemplo em Python. Cada consulta custa de 0,01 a 0,03 USDC de teste.</li>
+                <li>
+                  Confira a transação no
+                  <a href="https://sepolia.basescan.org/" target="_blank" rel="noopener noreferrer"
+                    >BaseScan Sepolia</a
+                  >
+                  com o hash do <code>PAYMENT-RESPONSE</code>.
+                </li>
+              </ol>
+            </section>
+
+            <section id="dev-producao" class="doc">
+              <h2>Produção</h2>
+              <p class="alerta alerta-forte">
+                <strong>Este ambiente não processa pagamentos reais.</strong> Em produção, a mesma
+                API rodaria na <strong>Base Mainnet</strong> (<code>eip155:8453</code>) com USDC
+                real (<code>0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913</code>) e um facilitador de
+                produção com credenciais próprias. Os preços de consulta passariam a ser dinheiro de
+                verdade e os dados, de transportadoras reais. Nunca use em testes uma carteira com
+                fundos reais.
+              </p>
+            </section>
+          </article>
+        </div>
       </section>
     </main>
+
+    <footer class="rodape">
+      <p>
+        Dados de frete fictícios · consultas pagas em USDC de teste na Base Sepolia · nenhuma
+        cobrança real.
+      </p>
+    </footer>
   </body>
 </html>

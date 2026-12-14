@@ -74,3 +74,22 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: 'build(deps)'
+    labels: [dependencies]
+    groups:
+      frontend-dev-tooling:
+        dependency-type: development
+        update-types: [minor, patch]

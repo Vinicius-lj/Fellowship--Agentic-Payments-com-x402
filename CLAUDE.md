@@ -115,7 +115,8 @@ Regras Semgrep do projeto (`.semgrep/`), cada uma com fixture de teste:
 - Testes antes do merge: unidade para WalletGuard e ledger (casos de bloqueio obrigatórios), contrato 402 das
   três rotas, teste de 401 do buyer, testes de stack CDK + nag.
 - Dependências: versões exatas, lockfiles commitados (`uv.lock`, `package-lock.json`), `npm ci --ignore-scripts`.
-- Rodar antes de abrir PR: `uvx pre-commit run --all-files`, `uv run pytest`, `cd infra && npm run check`.
+- Rodar antes de abrir PR: `uvx pre-commit run --all-files`, `uv run pytest`, `cd infra && npm run check`,
+  `cd frontend && npm run check`.
 - Nunca usar `--no-verify` nem desativar teste para passar a CI.
 
 ## 7. Comandos úteis
@@ -126,6 +127,7 @@ uvx pre-commit install            # hooks pre-commit e commit-msg
 uv run pytest --cov               # testes Python
 uv run python -m econ             # viabilidade (Base Mainnet simulada) + KPI; grava econ/resultados/
 cd infra && npm ci && npm run check   # format, lint, tipos, testes, synth + cdk-nag
+cd frontend && npm ci && npm run check   # site local: prettier, eslint, vitest (jsdom)
 uvx semgrep scan --metrics=off --config p/default --config p/python --config .semgrep/
 uvx --from semgrep sh scripts/test-semgrep-rules.sh   # testa as fixtures das regras (ver script)
 cd infra && npx cdk deploy --all  # SOMENTE manual, do terminal

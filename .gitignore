@@ -21,5 +21,6 @@ coverage.xml
 keystore/
 # Frontend local: gerado das saídas do CDK (README, "Frontend local")
 frontend/config.json
+frontend/catalogo.json
 # Saídas locais das CLIs (compras, cenários na AWS): ficam na máquina de quem roda
 evidencias/

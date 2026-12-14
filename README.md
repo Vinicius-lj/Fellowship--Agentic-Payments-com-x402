@@ -12,7 +12,7 @@ Mainnet e os cenários do desafio reproduzíveis na AWS.
 
 ```
 .github/
-  workflows/pr.yml          portão do PR: quality (TS), quality-python, infra (cdk-nag), semgrep, secrets, workflows, dependency-review
+  workflows/pr.yml          portão do PR: quality (TS da infra + site), quality-python, infra (cdk-nag), semgrep, secrets, workflows, dependency-review
   workflows/pr-hygiene.yml  título do PR (Conventional Commits) e label de tamanho
   workflows/codeql.yml      CodeQL (Python, TypeScript e Actions)
   dependabot.yml            uv + npm + GitHub Actions, agrupado e com cooldown
@@ -24,7 +24,7 @@ packages/logistica_core/    código compartilhado: rede x402 fixada, catálogo d
 services/seller/            API seller: FastAPI + middleware x402, dados fictícios de frete
 services/compra_dev/        CLI de desenvolvimento: mostra os 402 e faz uma compra real na Base Sepolia
 services/buyer/             agente buyer: ledger, WalletGuard, signer KMS, regras, agente Strands, API e worker Lambda
-frontend/                   site estático local (HTML + JS sem dependências): login Cognito, pedido, Opções avançadas
+frontend/                   site local (HTML + JS sem dependências em runtime): cotação, Opções avançadas, aba de API; testes vitest
 infra/                      CDK em TypeScript (+ cdk-nag): stacks seller, wallet e buyer
 econ/                       viabilidade econômica (Base Mainnet simulada); resultados em econ/resultados/
 ```
@@ -36,11 +36,13 @@ Requisitos: Python 3.12 e [uv](https://docs.astral.sh/uv/), Node 24 (`.nvmrc`).
 ```bash
 uv sync                           # deps Python (versões do uv.lock)
 cd infra && npm ci && cd ..       # deps da infra (versões do package-lock)
+cd frontend && npm ci && cd ..    # deps de teste do site (vitest, eslint, prettier)
 uvx pre-commit install            # hooks de pre-commit e commit-msg
 uvx pre-commit run --all-files    # tudo o que roda no commit
 
 uv run pytest                     # testes Python com cobertura >= 80%
 cd infra && npm run check         # format, lint, tipos, testes, synth + cdk-nag
+cd frontend && npm run check      # site: prettier, eslint, vitest (jsdom)
 ```
 
 Semgrep localmente:
@@ -312,12 +314,39 @@ export AWS_PROFILE=seu-perfil AWS_REGION=us-east-1
 aws cloudformation describe-stacks --stack-name LogisticaX402Buyer \
   --query "Stacks[0].Outputs[?OutputKey=='FrontendConfig'].OutputValue" --output text > frontend/config.json
 cat frontend/config.json
+# Catálogo do seller (público, grátis): o site lê cidades, rotas, cobertura e preços daqui.
+SELLER=$(aws cloudformation describe-stacks --stack-name LogisticaX402Seller \
+  --query "Stacks[0].Outputs[?OutputKey=='SellerUrl'].OutputValue" --output text)
+curl -s "${SELLER}catalogo" > frontend/catalogo.json
 uv run python -m http.server 5173 --bind 127.0.0.1 --directory frontend
 ```
 
 Abra **http://localhost:5173** (use `localhost`, não `127.0.0.1`: é o endereço cadastrado no Cognito), clique em
 **Entrar**, use a senha temporária do e-mail e defina a definitiva (12+ caracteres com maiúscula, minúscula, número e
 símbolo; evite vírgula para o passo 5). Em **Opções avançadas** fica o teto por tarefa. `Ctrl+C` para o servidor.
+
+O site tem duas abas:
+
+- **Cotar frete** (exige login): origem e destino vêm do `catalogo.json` (todas as cidades do seller, destinos
+  filtrados pelas rotas cadastradas), com o que o catálogo grátis já diz da rota (distância, quem atende, prazos e
+  preço de cada consulta). O resultado mostra a escolha, o motivo, o dado pago decisivo, o gasto contra o teto e as
+  compras x402 **na ordem em que aconteceram**, cada uma com link para a transação no BaseScan (Base Sepolia).
+- **Para desenvolvedores** (pública, `#dev`): como usar a API paga como um serviço: fluxo do 402 e do pagamento
+  x402, endpoints e preços, exemplos em curl e Python, respostas e erros, autenticação (seller sem login; API do
+  buyer com token do Cognito) e como testar na Base Sepolia, com o aviso de que produção usaria a Base Mainnet.
+
+Visual editorial (papel, títulos em Fraunces, acento terracota) com tema claro/escuro: segue o sistema, e o botão
+do topo fixa a escolha. A abertura e a cotação têm um **mapa do Brasil** (SVG, contorno Natural Earth) com as
+cidades e rotas do catálogo; a rota escolhida aparece em destaque. As fontes (Fraunces e Manrope, licença OFL)
+ficam em `frontend/fontes/`, então a CSP continua a mesma (`script-src 'self'`, sem CDN). Nenhum dado da API é
+inserido como HTML. `config.json` e `catalogo.json` ficam
+fora do Git. Se o seller ganhar cidades novas, basta rodar o `curl` do catálogo de novo.
+
+Testes do site (vitest + jsdom e eslint, os mesmos do check `quality` da CI):
+
+```bash
+cd frontend && npm ci --ignore-scripts && npm run check   # prettier, eslint, vitest com cobertura ≥ 80%
+```
 
 ### 5. Teste 401 (sem token, nada criado) e 200 (usuário convidado)
 
