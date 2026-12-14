@@ -4,8 +4,8 @@ Agente comprador (*buyer*) que decide se vale pagar por cotações de frete e hi
 [x402](https://docs.x402.org) dentro de um teto de gasto por tarefa, e a API vendedora (*seller*) que cobra
 por essas informações na Base Sepolia. Regras do projeto e instruções para agentes de código: [`CLAUDE.md`](CLAUDE.md).
 
-> Status: **Fase 3** (buyer com teto de gasto, WalletGuard, ledger e carteira no AWS KMS). Infra AWS e frontend chegam
-> na Fase 4.
+> Status: **Fase 4** (seller, buyer e frontend na AWS com CDK: Cognito só por convite, autorizador JWT, carteira
+> no KMS com role de pagamento exclusiva). Simulação econômica e roteiro final chegam na Fase 5.
 
 ## Estrutura
 
@@ -22,8 +22,9 @@ por essas informações na Base Sepolia. Regras do projeto e instruções para a
 packages/logistica_core/    código compartilhado: rede x402 fixada, catálogo de ofertas (preços em USDC), cliente 402
 services/seller/            API seller: FastAPI + middleware x402, dados fictícios de frete
 services/compra_dev/        CLI de desenvolvimento: mostra os 402 e faz uma compra real na Base Sepolia
-services/buyer/             agente buyer: ledger de orçamento, WalletGuard, signer KMS, regras de decisão, agente Strands
-infra/                      CDK em TypeScript (+ cdk-nag)
+services/buyer/             agente buyer: ledger, WalletGuard, signer KMS, regras, agente Strands, API e worker Lambda
+frontend/                   site estático (HTML + JS sem dependências): login Cognito, pedido, Opções avançadas
+infra/                      CDK em TypeScript (+ cdk-nag): stacks seller, wallet e buyer
 ```
 
 ## Começando (clone limpo)
@@ -143,9 +144,135 @@ Modo agente (Strands + Bedrock, mesmo WalletGuard): habilite o modelo no console
 `uv run python -m buyer pedir --modo agente --teto 0.05 "SAO para CWB, 10 kg, até sexta 12h, aceito R$ 10 a mais"`.
 O id do modelo vem de `BUYER_BEDROCK_MODEL_ID` (padrão `global.anthropic.claude-opus-5-5`).
 
+## Na AWS (Fase 4): deploy manual e validação de segurança
+
+Três stacks CDK (TypeScript, `infra/`), todas em `us-east-1`:
+
+| Stack | O que cria |
+|---|---|
+| `LogisticaX402Seller` | Lambda Python (FastAPI + x402 via Mangum) atrás de um HTTP API **público**, logs de acesso, limite de requisições |
+| `LogisticaX402Wallet` | chave KMS `ECC_SECG_P256K1`/`SIGN_VERIFY` (ou a da Fase 3), tabela DynamoDB do ledger (PITR) e a **role de pagamento**, a única com `kms:Sign`, só nessa chave |
+| `LogisticaX402Buyer` | Cognito **só por convite**, HTTP API com **autorizador JWT em todas as rotas**, Lambda da API (sem KMS), Lambda worker de pagamento (role da wallet, Bedrock com modelo fixado), site estático em S3 privado + CloudFront com OAC |
+
+```
+navegador ─► CloudFront (OAC) ─► S3 privado: index.html, app.js, config.json
+   │ login Cognito (código + PKCE)
+   ▼
+HTTP API buyer (JWT) ─► Lambda API ── grava teto no ledger, cria tarefa ──► invoca (assíncrono) ─┐
+   GET/PUT /config     (sem kms:Sign)                                                         │
+   POST /tarefas                                                                               ▼
+   GET  /tarefas/{id}                     Lambda worker (role de pagamento: kms:Sign, Bedrock, DynamoDB)
+                                             └─► HTTP API seller (público) ─► Lambda seller ─► facilitador x402
+```
+
+Por que assim: o HTTP API corta em 30 s e uma tarefa com Bedrock e até 3 liquidações pode passar disso, então
+`POST /tarefas` responde **202** e o site acompanha por `GET /tarefas/{id}`. O worker recebe **só o id da tarefa**;
+o teto já está no ledger (gravado pela API a partir das Opções avançadas do usuário), a allowlist de destinatários
+vem do ambiente do backend e o valor do catálogo. O corpo de `POST /tarefas` recusa `teto`, `valor`, `pay_to` e afins
+(400, nada é criado). O worker roda no máximo uma vez por tarefa (transição condicional + `retryAttempts: 0`).
+
+Achados do cdk-nag reconhecidos no código, cada um com motivo: KMS5 (chave assimétrica não rotaciona), APIG4 no
+seller (público por definição do x402), COG2/COG3/COG8 (MFA opcional e plano Plus pago), CFR1/CFR2/CFR4 (sem
+geo-restrição, WAF ou domínio próprio na demonstração), L1 (Python 3.12 fixado), IAM5 do perfil de inferência
+entre regiões do Bedrock e os grants internos do `BucketDeployment` do CDK.
+
+### 1. Deploy (Git Bash no Windows)
+
+Requisitos: Node 24, uv, AWS CLI com um perfil de administrador na conta. O empacotamento das Lambdas usa o `uv`
+local (wheels Linux ARM64), sem Docker.
+
+```bash
+export AWS_PROFILE=seu-perfil AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
+export MSYS_NO_PATHCONV=1      # Git Bash: não converter /aws/lambda/... em caminho do Windows
+CONTA=$(aws sts get-caller-identity --query Account --output text)
+
+cd infra
+npm ci --ignore-scripts
+npx cdk bootstrap "aws://$CONTA/us-east-1"          # uma vez por conta/região
+
+# Reaproveita a chave KMS da Fase 3 (a carteira 0x549c…57d1 já tem USDC de teste).
+KEY_ARN=$(aws kms describe-key --key-id alias/fellowship-buyer --query KeyMetadata.Arn --output text)
+npx cdk deploy --all -c walletKmsKeyArn="$KEY_ARN"  # confirme as mudanças de IAM com "y"
+cd ..
+```
+
+Sem `-c walletKmsKeyArn=...` a stack cria uma chave nova (`alias/logistica-x402-buyer`, mantida mesmo se a stack
+for apagada); nesse caso rode `BUYER_KMS_KEY_ARN=alias/logistica-x402-buyer uv run python -m buyer endereco` e mande
+USDC de teste para o endereço em <https://faucet.circle.com/> (Base Sepolia). O `payTo` do seller (e a allowlist do
+buyer) vem de `sellerPayTo` em `infra/cdk.json`; troque com `-c sellerPayTo=0x...` se quiser. O modo agente usa
+`global.anthropic.claude-opus-5-5` (`-c bedrockModelId=...`): habilite o acesso ao modelo no console do Bedrock.
+
+Saídas usadas nos próximos passos:
+
+```bash
+saida() { aws cloudformation describe-stacks --stack-name "$1" \
+  --query "Stacks[0].Outputs[?OutputKey=='$2'].OutputValue" --output text; }
+SELLER=$(saida LogisticaX402Seller SellerUrl); API=$(saida LogisticaX402Buyer ApiUrl)
+SITE=$(saida LogisticaX402Buyer SiteUrl);     POOL=$(saida LogisticaX402Buyer UserPoolId)
+CLIENT=$(saida LogisticaX402Buyer ClientId);  TABELA=$(saida LogisticaX402Wallet TabelaLedger)
+echo "$SITE"
+```
+
+### 2. Seller público: 402 sem pagar
+
+```bash
+curl -s "${SELLER}catalogo" | head -c 300; echo
+curl -s -o /dev/null -w "%{http_code}\n" -X POST "${SELLER}rede-economica/cotacoes" \
+  -H "content-type: application/json" -d '{"origem":"SAO","destino":"CWB","peso_kg":10,"volume_m3":0.05}'   # 402
+```
+
+### 3. Usuário convidado (sem cadastro público)
+
+```bash
+EMAIL=voce@exemplo.com     # um e-mail seu: o Cognito manda a senha temporária para ele
+aws cognito-idp admin-create-user --user-pool-id "$POOL" --username "$EMAIL" \
+  --user-attributes Name=email,Value="$EMAIL" Name=email_verified,Value=true --desired-delivery-mediums EMAIL
+```
+
+Abra `$SITE`, clique em **Entrar**, use a senha temporária do e-mail e defina a definitiva (12+ caracteres com
+maiúscula, minúscula, número e símbolo; evite vírgula para o passo 4). Em **Opções avançadas** fica o teto por tarefa.
+
+### 4. Teste 401 (sem token, nada criado) e 200 (usuário convidado)
+
+```bash
+CORPO='{"origem":"SAO","destino":"CWB","prazo":"2026-12-18T12:00","data_coleta":"2026-12-14","tolerancia_brl":10}'
+
+# Sem token: 401 do autorizador JWT, a Lambda nem é chamada e nenhuma tarefa aparece no ledger.
+aws dynamodb scan --table-name "$TABELA" --select COUNT --query Count
+curl -s -w "\n%{http_code}\n" -X POST "${API}tarefas" -H "content-type: application/json" -d "$CORPO"
+curl -s -w "\n%{http_code}\n" -X PUT "${API}config" -H "content-type: application/json" -d '{"teto_usdc":"1"}'
+aws dynamodb scan --table-name "$TABELA" --select COUNT --query Count     # mesmo número de antes
+
+# Com o usuário convidado: token de acesso (fluxo de admin, exige credencial IAM).
+read -rsp "Senha de $EMAIL: " SENHA; echo
+TOKEN=$(aws cognito-idp admin-initiate-auth --user-pool-id "$POOL" --client-id "$CLIENT" \
+  --auth-flow ADMIN_USER_PASSWORD_AUTH --auth-parameters "USERNAME=$EMAIL,PASSWORD=$SENHA" \
+  --query AuthenticationResult.AccessToken --output text); unset SENHA
+curl -s -w "\n%{http_code}\n" "${API}config" -H "authorization: Bearer $TOKEN"                       # 200
+curl -s -w "\n%{http_code}\n" -X PUT "${API}config" -H "authorization: Bearer $TOKEN" \
+  -H "content-type: application/json" -d '{"teto_usdc":"0.05"}'                                       # 200
+TAREFA=$(curl -s -X POST "${API}tarefas" -H "authorization: Bearer $TOKEN" \
+  -H "content-type: application/json" -d "$CORPO" | sed -E 's/.*"tarefa_id": *"([^"]+)".*/\1/')   # 202
+sleep 20; curl -s "${API}tarefas/$TAREFA" -H "authorization: Bearer $TOKEN"; echo                    # 200
+
+# Tentar mandar o teto no corpo do pedido: 400 e nada criado.
+curl -s -w "\n%{http_code}\n" -X POST "${API}tarefas" -H "authorization: Bearer $TOKEN" \
+  -H "content-type: application/json" -d '{"origem":"SAO","destino":"CWB","prazo":"2026-12-18T12:00","teto":"9"}'
+```
+
+Logs (só ids, valores e hash; nunca headers de pagamento nem tokens):
+`aws logs tail /aws/lambda/logistica-x402-buyer-pagamento --since 15m`.
+
+Para remover: `cd infra && npx cdk destroy --all` (a chave KMS criada pela stack é mantida na conta de propósito).
+
+### Evidência: deploy na AWS (Fase 4)
+
+_A preencher depois do deploy manual: URLs, saídas do teste 401/200 e as transações dos cenários na nuvem._
+
 ## Deploy
 
-Sempre **manual**, do terminal (`cd infra && npx cdk deploy`). Os workflows do GitHub só fazem lint, testes e build.
+Sempre **manual**, do terminal (`cd infra && npx cdk deploy --all`, passo a passo acima). Os workflows do GitHub só
+fazem lint, testes e `cdk synth` com cdk-nag (sem empacotar as Lambdas: `-c pularEmpacotamento=true`).
 
 ## Ativando no GitHub (uma vez)
 

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "cdk": "cdk",
-    "synth": "cdk synth --quiet",
+    "synth": "cdk synth --quiet -c pularEmpacotamento=true",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

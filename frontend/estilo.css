@@ -1,0 +1,66 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+}
+body {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+h1 small,
+h2 small {
+  font-weight: normal;
+  opacity: 0.7;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+textarea,
+input,
+select,
+button {
+  font: inherit;
+  padding: 0.4rem;
+}
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0 1rem;
+}
+details {
+  margin: 1.5rem 0;
+  padding: 0.75rem;
+  border: 1px solid #8884;
+  border-radius: 0.5rem;
+}
+.dica {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+.aviso {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #f5a62333;
+}
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+dt {
+  font-weight: bold;
+}
+dd {
+  margin: 0;
+}

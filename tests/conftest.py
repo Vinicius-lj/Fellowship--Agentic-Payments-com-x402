@@ -113,3 +113,28 @@ def pagar(cliente: TestClient, conta: LocalAccount) -> Pagar:
         return cliente.request(metodo, caminho, headers=headers, **kwargs)
 
     return _pagar
+
+
+@pytest.fixture
+def tabela_ddb(monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
+    """Tabela do ledger/tarefas no DynamoDB simulado (moto), mesma chave da stack CDK."""
+    import boto3
+    from moto import mock_aws
+
+    for var in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
+        monkeypatch.setenv(var, "teste")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    with mock_aws():
+        ddb = boto3.resource("dynamodb", region_name="us-east-1")
+        yield ddb.create_table(
+            TableName="ledger",
+            KeySchema=[
+                {"AttributeName": "pk", "KeyType": "HASH"},
+                {"AttributeName": "sk", "KeyType": "RANGE"},
+            ],
+            AttributeDefinitions=[
+                {"AttributeName": "pk", "AttributeType": "S"},
+                {"AttributeName": "sk", "AttributeType": "S"},
+            ],
+            BillingMode="PAY_PER_REQUEST",
+        )
