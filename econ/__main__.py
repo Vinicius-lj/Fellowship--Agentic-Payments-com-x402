@@ -63,7 +63,7 @@ def relatorio_kpi(c: kpi.Comparativo) -> str:
 
 def gravar_casos_csv(c: kpi.Comparativo, destino: Path) -> None:
     with destino.open("w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(
             [
                 "estrategia", "rota", "prazo", "tolerancia_brl", "transportadora", "rede",
@@ -93,7 +93,7 @@ def gravar_casos_csv(c: kpi.Comparativo, destino: Path) -> None:
 def gravar_viabilidade_csv(id_oferta: str, volumes: list[int], destino: Path) -> None:
     o = oferta(id_oferta)
     with destino.open("w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["lado", "item", *(f"{v}/mes" for v in volumes)])
         sellers = [viabilidade.simular_seller(o, v) for v in volumes]
         buyers = [viabilidade.simular_buyer(o, v) for v in volumes]
