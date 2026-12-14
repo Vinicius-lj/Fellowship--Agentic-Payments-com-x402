@@ -263,6 +263,9 @@ dynamodb = [
 kms = [
     { name = "mypy-boto3-kms" },
 ]
+lambda = [
+    { name = "mypy-boto3-lambda" },
+]
 
 [[package]]
 name = "botocore"
@@ -894,13 +897,14 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "boto3" },
+    { name = "mangum" },
     { name = "strands-agents" },
     { name = "x402", extra = ["evm", "fastapi", "httpx"] },
 ]
 
 [package.dev-dependencies]
 dev = [
-    { name = "boto3-stubs", extra = ["dynamodb", "kms"] },
+    { name = "boto3-stubs", extra = ["dynamodb", "kms", "lambda"] },
     { name = "moto", extra = ["dynamodb"] },
     { name = "mypy" },
     { name = "pytest" },
@@ -911,13 +915,14 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "boto3", specifier = "==1.44.23" },
+    { name = "mangum", specifier = "==0.22.0" },
     { name = "strands-agents", specifier = "==1.69.0" },
     { name = "x402", extras = ["evm", "fastapi", "httpx"], specifier = "==2.30.0" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "boto3-stubs", extras = ["dynamodb", "kms"], specifier = "==1.44.22" },
+    { name = "boto3-stubs", extras = ["dynamodb", "kms", "lambda"], specifier = "==1.44.22" },
     { name = "moto", extras = ["dynamodb"], specifier = "==5.2.7" },
     { name = "mypy", specifier = "==2.4.1" },
     { name = "pytest", specifier = "==9.2.0" },
@@ -1222,6 +1227,18 @@ wheels = [
 ]
 
 [[package]]
+name = "mangum"
+version = "0.22.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/82/c8/1579c705908d02a4526a748e8d0f0419151d4498c59033840f5df3a14822/mangum-0.22.0.tar.gz", hash = "sha256:701936891aaed8ed66479b871c2bda87ba288fd01c7d5dd6ba6c8e9ba1c239d1", size = 118290, upload-time = "2026-08-22T12:54:48.396Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ca/a2/21ee5d457ae79a2587ff0d4652990670b7cac84ba0eaab6e6865a3bd2515/mangum-0.22.0-py3-none-any.whl", hash = "sha256:a0595e3cc7a8091b22d8b3997bab5b2ad6aae7a5e40865e19c2015f5c959a93b", size = 17143, upload-time = "2026-08-22T12:54:46.924Z" },
+]
+
+[[package]]
 name = "markdown-it-py"
 version = "4.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1443,6 +1460,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/ed/ad/937f7f7fd870ae9d765e959973a15b8f0baad40aa88c8d27fd158661247d/mypy_boto3_kms-1.44.4.tar.gz", hash = "sha256:abe8644f6fc6683ec97730da54173aef3a9e30260f0b4ec0cf75f805c2fc4bc7", size = 31426, upload-time = "2026-11-17T02:43:17.176Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/07/8e/5159dc8be2ec980ac0bfd1d81ff9122a2535bd8c3e2b3fbd07a10c1f6445/mypy_boto3_kms-1.44.4-py3-none-any.whl", hash = "sha256:e8636bb34c3bd50f80de1976cf5844e640600dce3dab2a1238f0fdbcfbedbc84", size = 39882, upload-time = "2026-11-17T02:43:14.871Z" },
+]
+
+[[package]]
+name = "mypy-boto3-lambda"
+version = "1.44.22"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/92/0f/a67dcc2516b6573a477f9a95eab28e7b4dd545164315e2d05585b7b9c3b4/mypy_boto3_lambda-1.44.22.tar.gz", hash = "sha256:ac7600179df0504c116c4ad5c919be5a1b27c98f8094e1ca8178b63326d04794", size = 55726, upload-time = "2026-12-10T08:04:43.66Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4e/ed/2d87555f34e6159b7ffcfa4c564662138f90bd64c910dbd15d0ab7730b4a/mypy_boto3_lambda-1.44.22-py3-none-any.whl", hash = "sha256:4373ccfc649065ab3af490b3157eb2f97d52daa8383c4c224b9721dd35faedef", size = 64585, upload-time = "2026-12-10T08:04:40.281Z" },
 ]
 
 [[package]]

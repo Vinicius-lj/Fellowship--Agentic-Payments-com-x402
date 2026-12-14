@@ -23,6 +23,17 @@ CLI (python -m buyer)  ── abre a tarefa no ledger com o teto do backend (--t
         qualquer falha depois da reserva -> reserva liberada
 ```
 
+## Na AWS (Fase 4)
+
+- `api.py`: Lambda atrás do HTTP API com autorizador JWT (Cognito). `GET/PUT /config` é a tela de Opções avançadas
+  (teto por usuário, 0 a 1 USDC); `POST /tarefas` grava o teto no ledger, registra o pedido e invoca o worker de
+  forma assíncrona (202); `GET /tarefas/{id}` devolve status, resultado e gasto lido do ledger, só para o dono. O
+  corpo do pedido recusa qualquer campo de orçamento (`extra=forbid`). Sem `sub` no token: 401. Não tem `kms:Sign`.
+- `worker.py`: Lambda com a role de pagamento. Recebe só `{"tarefa_id"}`, passa a tarefa de `pendente` para
+  `executando` com escrita condicional (nunca roda duas vezes), executa regras ou agente com o mesmo `Pagador` e
+  WalletGuard e grava o resultado. Erros ficam registrados só pelo tipo.
+- `tarefas.py`: itens `PEDIDO` (tarefa) e `CONFIG` (teto do usuário) na mesma tabela do ledger.
+
 ## Ledger (`orcamento.py`)
 
 Valores em unidades atômicas de USDC (`int`). `disponivel = teto − confirmado − reservado`, nunca negativo.
@@ -30,7 +41,7 @@ Valores em unidades atômicas de USDC (`int`). `disponivel = teto − confirmado
 - `LedgerMemoria`: lock por processo; usado pela CLI local e pelos testes (inclui teste com 50 threads).
 - `LedgerDynamo`: um item por tarefa (`pk` = tarefa, `sk` = `TAREFA`) com contadores e o mapa de reservas; cada
   mudança de saldo é um `UpdateItem` condicional (`disponivel >= :v`, reserva ainda `pendente`). Bloqueios ficam em
-  itens `BLOQUEIO#...` para auditoria. A tabela e as permissões chegam na Fase 4 (CDK).
+  itens `BLOQUEIO#...` para auditoria. A tabela e as permissões vêm da stack `LogisticaX402Wallet`.
 
 O teto é gravado em `abrir_tarefa` com `attribute_not_exists`: reabrir a tarefa para trocar o teto falha.
 

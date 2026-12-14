@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Roda localmente (python -m http.server): a CSP vem daqui, não de um CDN. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.execute-api.us-east-1.amazonaws.com https://*.amazoncognito.com; base-uri 'self'; form-action 'self'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Buyer de Logística · x402</title>
+    <link rel="stylesheet" href="estilo.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1>Buyer de Logística <small>x402 · Base Sepolia</small></h1>
+      <div id="sessao">
+        <span id="usuario"></span>
+        <button id="entrar" type="button">Entrar</button>
+        <button id="sair" type="button" hidden>Sair</button>
+      </div>
+    </header>
+
+    <main>
+      <p id="aviso" class="aviso" hidden></p>
+
+      <section id="area" hidden>
+        <form id="pedido">
+          <h2>Pedido de frete</h2>
+          <label>
+            Pedido em texto
+            <textarea name="texto" rows="2" maxlength="1000">entregar até sexta 12h, aceito pagar até R$ 10 a mais por melhor pontualidade</textarea>
+          </label>
+          <div class="grade">
+            <label>Origem <select name="origem"></select></label>
+            <label>Destino <select name="destino"></select></label>
+            <label>Peso (kg) <input name="peso_kg" type="number" min="0.1" step="0.1" value="10" /></label>
+            <label>Volume (m³) <input name="volume_m3" type="number" min="0.001" step="0.001" value="0.05" /></label>
+            <label>Coleta <input name="data_coleta" type="date" /></label>
+            <label>Entregar até <input name="prazo" type="datetime-local" required /></label>
+            <label>Aceito pagar a mais (R$) <input name="tolerancia_brl" type="number" min="0" step="1" value="10" /></label>
+            <label>
+              Modo
+              <select name="modo">
+                <option value="regras">Regras (determinístico)</option>
+                <option value="agente">Agente (Bedrock)</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit">Pedir cotação</button>
+        </form>
+
+        <details id="opcoes">
+          <summary>Opções avançadas</summary>
+          <form id="config">
+            <label>
+              Teto de gasto por tarefa (USDC de teste)
+              <input name="teto_usdc" type="number" min="0" max="1" step="0.01" required />
+            </label>
+            <p class="dica">
+              Vale para as próximas tarefas. 0 desativa compras. Definido só aqui, no backend
+              autenticado: nada que você escreva no pedido muda este valor.
+            </p>
+            <button type="submit">Salvar teto</button>
+            <span id="config-status" role="status"></span>
+          </form>
+        </details>
+
+        <section id="resultado" hidden>
+          <h2>Resultado <small id="status"></small></h2>
+          <dl id="detalhes"></dl>
+          <h3>Compras x402</h3>
+          <ul id="compras"></ul>
+          <h3>Bloqueios</h3>
+          <ul id="bloqueios"></ul>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

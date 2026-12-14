@@ -38,7 +38,7 @@ Preços de frete em **R$**; preços de consulta em **USDC de teste**. Nunca mist
 ## 3. Arquitetura
 
 ```
-frontend (S3 + CloudFront, login Cognito)
+frontend local (localhost, login Cognito)
    └─► API do buyer (API Gateway HTTP API + autorizador JWT Cognito) ─► Lambda buyer (Python, Strands Agents + Bedrock)
             │                                                         ├─ ferramenta `comprar_informacao` → WalletGuard → KMS Sign
             │                                                         └─ ledger de orçamento (DynamoDB)
