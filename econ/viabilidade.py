@@ -11,7 +11,7 @@ imprime as tabelas e grava CSV/Markdown em ``econ/resultados/``.
 import json
 from dataclasses import dataclass
 from decimal import ROUND_CEILING, Decimal
-from typing import Final
+from typing import Any, Final
 
 from econ.premissas import PADRAO, Premissas
 from logistica_core.catalogo import Oferta, oferta
@@ -32,6 +32,22 @@ SEIS: Final = Decimal("0.000001")
 
 def _tokens(texto: str, p: Premissas) -> int:
     return int((Decimal(len(texto)) / p.chars_por_token.valor).to_integral_value(ROUND_CEILING))
+
+
+def catalogo_de_referencia() -> dict[str, Any]:
+    """``/catalogo`` restrito às rotas das evidências registradas (``dados.ROTAS_ORIGINAIS``).
+
+    A estimativa de tokens fica estável quando o seller ganha cidades novas. Um catálogo com mais
+    rotas aumenta a entrada do modelo em cada tarefa; para medir isso, troque por ``catalogo``.
+    """
+    cat = catalogo(ConfigSeller(pay_to=PAY_TO_ILUSTRATIVO))
+    rotas = [r for r in cat["rotas"] if r["id"] in dados.ROTAS_ORIGINAIS]
+    cidades = {c for r in rotas for c in (r["origem"], r["destino"])}
+    cat["cidades"] = {k: v for k, v in cat["cidades"].items() if k in cidades}
+    cat["rotas"] = rotas
+    for o in cat["ofertas"]:
+        o["cobertura"] = [c for c in o["cobertura"] if c["rota"] in dados.ROTAS_ORIGINAIS]
+    return cat
 
 
 def resposta_exemplo(o: Oferta) -> str:
@@ -99,9 +115,7 @@ def tokens_por_tarefa(o: Oferta, p: Premissas = PADRAO) -> TokensTarefa:
 
     base = _tokens(PROMPT_SISTEMA, p) + TOKENS_FERRAMENTAS + _tokens(PEDIDO_EXEMPLO, p)
     resultados = [
-        _tokens(
-            json.dumps(catalogo(ConfigSeller(pay_to=PAY_TO_ILUSTRATIVO)), ensure_ascii=False), p
-        ),
+        _tokens(json.dumps(catalogo_de_referencia(), ensure_ascii=False), p),
         _tokens(resposta_exemplo(o), p),
     ]
     turnos = int(p.turnos_agente.valor)

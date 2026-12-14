@@ -84,6 +84,64 @@ valor (o preço do catálogo); se algo divergir, nada é assinado. O hash da tra
 | Recebedor (`payTo`) | `0xE65524B41e1619Fe9d72c9d27F0d9d6810589CA8` |
 | Transação | [`0xcb4f5f03…2b8df3`](https://sepolia.basescan.org/tx/0xcb4f5f03f387a67cb472b5ddc7a71ecf780d0ab8c3e152240d3819c6ad2b8df3) |
 
+## Cidades e rotas do seller
+
+Cidades: São Paulo (`SAO`), Rio de Janeiro (`RIO`), Belo Horizonte (`BHZ`), Curitiba (`CWB`), Porto Alegre (`POA`),
+Recife (`REC`), Manaus (`MAO`), Fortaleza (`FOR`), Salvador (`SSA`), Brasília (`BSB`) e Florianópolis (`FLN`). A rota
+tem sentido: `REC → FOR` e `FOR → REC` são cadastradas, `RIO → SAO` não. Transportadoras, distâncias, preços e
+pontualidade são **fictícios**. As 7 primeiras rotas são as das evidências deste README (cenários, KPI, viabilidade) e
+`tests/test_seller_cidades.py` trava os seus valores; as demais são **dados de exemplo** acrescentados depois.
+
+| Rota | km | Rede Econômica | Rede Expressa | Dados |
+|---|---:|---|---|---|
+| SAO → RIO | 430 | Ipê, Araucária, Jequitibá | Colibri, Gavião | evidências |
+| SAO → BHZ | 590 | Ipê, Araucária, Jequitibá | Colibri, Gavião | evidências |
+| SAO → CWB | 410 | Ipê, Araucária | Colibri, Gavião | evidências |
+| SAO → POA | 1120 | Ipê, Araucária | Colibri | evidências |
+| SAO → REC | 2660 | Ipê, Jequitibá | não atende | evidências |
+| SAO → MAO | 3880 | Ipê, Jequitibá | não atende | evidências |
+| RIO → BHZ | 440 | Ipê, Araucária, Jequitibá | Colibri | evidências |
+| SAO → FOR | 3010 | Ipê, Jequitibá | não atende | exemplo |
+| SAO → SSA | 1960 | Ipê, Jequitibá | não atende | exemplo |
+| SAO → BSB | 1015 | Ipê, Araucária, Jequitibá | Colibri, Gavião | exemplo |
+| SAO → FLN | 700 | Ipê, Araucária | Colibri, Gavião | exemplo |
+| RIO → FOR | 2800 | Ipê, Jequitibá | não atende | exemplo |
+| RIO → SSA | 1650 | Ipê, Jequitibá | não atende | exemplo |
+| REC → FOR | 800 | Ipê, Jequitibá | Colibri | exemplo |
+| FOR → REC | 800 | Ipê, Jequitibá | Colibri | exemplo |
+| BHZ → BSB | 740 | Ipê, Araucária | Colibri | exemplo |
+| CWB → POA | 710 | Ipê, Araucária | Colibri | exemplo |
+| CWB → FLN | 300 | Ipê, Araucária | Colibri, Gavião | exemplo |
+
+Exemplos com Fortaleza (10 kg, coleta 14/12, teto 0,05): `SAO → FOR` até 28/12 18h fica com a Ipê (R$ 166,95,
+gasto 0,01) com tolerância de R$ 10; com tolerância de R$ 20 a pontualidade (82,7% vs 74,6%) leva à Cargas Jequitibá
+(R$ 181,25, gasto 0,05). `REC → FOR` até 15/12 18h se resolve pelo catálogo grátis: só o Expresso Colibri chega a
+tempo, gasto zero.
+
+### Publicar as cidades novas no seller da AWS
+
+Só o seller muda; o buyer lê as rotas do `/catalogo`. Git Bash, na raiz do repositório:
+
+```bash
+export AWS_PROFILE=seu-perfil AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
+export MSYS_NO_PATHCONV=1
+git checkout main && git pull
+uv sync
+cd infra
+npm ci --ignore-scripts
+KEY_ARN=$(aws kms describe-key --key-id alias/fellowship-buyer --query KeyMetadata.Arn --output text)
+npx cdk diff LogisticaX402Seller -c walletKmsKeyArn="$KEY_ARN"
+npx cdk deploy LogisticaX402Seller -c walletKmsKeyArn="$KEY_ARN" --require-approval never
+cd ..
+
+# Conferir: Fortaleza no catálogo e 402 na rota nova.
+SELLER=$(aws cloudformation describe-stacks --stack-name LogisticaX402Seller \
+  --query "Stacks[0].Outputs[?OutputKey=='SellerUrl'].OutputValue" --output text)
+curl -s "${SELLER}catalogo" | grep -o '"FOR": *"[^"]*"'
+curl -s -o /dev/null -w "%{http_code}\n" -X POST "${SELLER}rede-economica/cotacoes" \
+  -H "content-type: application/json" -d '{"origem":"SAO","destino":"FOR","peso_kg":10,"volume_m3":0.05}'   # 402
+```
+
 ## Buyer com teto de gasto
 
 Detalhes de arquitetura e de cada camada em [`services/buyer/README.md`](services/buyer/README.md). Resumo do que
@@ -460,6 +518,10 @@ a CDP nos dois volumes.
 | Total modo regras (sem modelo) | US$ 2,01 | US$ 101,90 |
 | **Custo por consulta, agente** | **US$ 0,0536** | **US$ 0,0437** |
 | Custo por consulta, regras | US$ 0,0201 | US$ 0,0102 |
+
+A estimativa de tokens usa o `/catalogo` das 7 rotas das evidências (`catalogo_de_referencia` em
+[`econ/viabilidade.py`](econ/viabilidade.py)); com as rotas de exemplo o catálogo fica maior e a entrada do modelo
+cresce um pouco.
 
 Leitura: para o buyer, a **inferência** é o maior custo no modo agente (~5,4 mil tokens de entrada por tarefa em
 Claude Opus 5.5 no Bedrock = US$ 0,034), mais de 3x o preço da consulta. O modo regras (o mesmo que o worker roda por
