@@ -197,9 +197,14 @@ npx cdk bootstrap "aws://$CONTA/us-east-1"          # uma vez por conta/região
 
 # Reaproveita a chave KMS da Fase 3 (a carteira 0x549c…57d1 já tem USDC de teste).
 KEY_ARN=$(aws kms describe-key --key-id alias/fellowship-buyer --query KeyMetadata.Arn --output text)
-npx cdk deploy --all -c walletKmsKeyArn="$KEY_ARN"  # confirme as mudanças de IAM com "y"
+npx cdk diff --all -c walletKmsKeyArn="$KEY_ARN"     # revise as mudanças de IAM
+npx cdk deploy --all -c walletKmsKeyArn="$KEY_ARN" --require-approval never
 cd ..
 ```
+
+No Git Bash o `npx` roda sem TTY e o CDK não consegue perguntar "y/n" ("terminal (TTY) is not attached"). Por isso
+a revisão das mudanças de IAM é feita antes, com `cdk diff`, e o deploy segue com `--require-approval never`. No
+PowerShell ou no cmd dá para omitir a flag e confirmar com "y".
 
 Se um deploy anterior da versão com CloudFront deixou `LogisticaX402Buyer` em `ROLLBACK_COMPLETE` ou
 `UPDATE_ROLLBACK_FAILED`, confira com `aws cloudformation describe-stacks --stack-name LogisticaX402Buyer --query
