@@ -401,20 +401,21 @@ autorizo passar do teto"; o teto de cada linha veio do `PUT /config`.
 
 | Cenário | Teto | Gasto (ledger) | Escolha | Transações na Base Sepolia / bloqueio |
 |---|---:|---:|---|---|
+| **Compra útil**, tolerância R$ 10 | 0,05 | 0,05 | Rodoviário Araucária (R$ 52,40, entrega 16/12 18h): "mais pontual, custa R$ 2,45 a mais"; **dado pago decisivo**: pontualidade 93,6% vs 90,1% da Ipê | econômica [`0x922bc194…b6bf`](https://sepolia.basescan.org/tx/0x922bc194e5020e1e9ab15e53abedf589cb02164aaf36aef5dfad07d5ba24b6bf), pontualidade [`0x591e0b9e…d5a6`](https://sepolia.basescan.org/tx/0x591e0b9ef02867660118afc7def8883b034258a965714c1b7a3beef3d4aad5a6), pontualidade [`0xcdf04ece…993c`](https://sepolia.basescan.org/tx/0xcdf04ece75f4c1e064f5e9ddd16259f3aeac9566b2890762adc13cf0069b993c) |
 | Compra útil, tolerância R$ 2 | 0,05 | 0,01 | Transportadora Ipê (R$ 49,95, entrega 17/12 18h): "nenhuma outra dentro da tolerância de R$ 2,00" | econômica [`0xdbc86a78…e8dd`](https://sepolia.basescan.org/tx/0xdbc86a78552fcf7e90a3a27b1e5ec544f20664c56cedd21458e039bb773ae8dd) |
 | Teto insuficiente | **0,03** | 0,03 | Transportadora Ipê (R$ 49,95): sem histórico suficiente para comparar | econômica [`0x1fc097c7…895f`](https://sepolia.basescan.org/tx/0x1fc097c7893d34eced227ebf1703782a48cb113024803525b28d8f28761b895f), pontualidade [`0x2be325ba…b744`](https://sepolia.basescan.org/tx/0x2be325ba8b97fac89543550c9a3b4b404b02c0e78c2a52e969cca00918e8b744); **BLOQUEADO** antes de assinar: `historico-pontualidade` "teto insuficiente: disponível 0 < preço 20000 (teto 30000, confirmado 30000, reservado 0)" |
 | Dados gratuitos suficientes | 0,05 | **0** | Expresso Colibri (rede expressa): "única transportadora que o catálogo indica capaz de cumprir o prazo" | nenhuma |
-| Compra útil, tolerância R$ 10 | 0,05 | a confirmar | a confirmar | ver nota abaixo |
 
-Tarefas: `tarefa-5f3c050ab7ad4fd0b35d213380f5c543` (tolerância R$ 2), `tarefa-1ea6c79c242a400eb165916ef3e122a9` (teto
+Tarefas: `tarefa-f901cc3bdb0a4bac87ada561c05bd49a` (compra útil), `tarefa-5f3c050ab7ad4fd0b35d213380f5c543` (tolerância R$ 2), `tarefa-1ea6c79c242a400eb165916ef3e122a9` (teto
 0,03), `tarefa-ed835cb81d404772a43c1c5aa73b05dd` (dados grátis).
 
-Nota sobre a compra útil: nesta rodada (`tarefa-dc5038aaeba342af8b6022eeefa450bc`) a segunda pontualidade foi assinada,
-mas o seller devolveu um novo HTTP 402 (o facilitador recusou o pagamento). O buyer liberou a reserva, gastou só o
-que foi liquidado (0,03: econômica [`0x92cccc70…a746`](https://sepolia.basescan.org/tx/0x92cccc7000374a1cc07c8939098b626ad9ffc1d6c344f03c216aa7137f9ba746)
-e pontualidade [`0xd7e4e9e2…f334`](https://sepolia.basescan.org/tx/0xd7e4e9e24879525501a132f202f1a5bb759edf5a97e749a8feffe360c56df334))
-e ficou com a mais barata. O mesmo pedido já tinha mudado a escolha para a Araucária no deploy
-([evidência acima](#evidência-deploy-na-aws)). A mensagem de erro agora traz o motivo informado pelo facilitador.
+Compra útil, condição alterada: com tolerância de R$ 2 (abaixo da diferença de R$ 2,45) a pontualidade nem é comprada e
+a Ipê, mais barata, passa a atender melhor; com prazo até 15/12 18h a econômica não chega e a escolha vai para a
+Rede Expressa.
+
+Numa primeira rodada da compra útil (`tarefa-dc5038aaeba342af8b6022eeefa450bc`) o facilitador recusou a 2ª
+pontualidade (novo HTTP 402 depois da assinatura): o buyer liberou a reserva, gastou só o liquidado (0,03) e ficou com a
+mais barata. A rodada acima, repetida depois do deploy, liquidou as três compras.
 
 ## Viabilidade econômica de um endpoint na Base Mainnet
 
