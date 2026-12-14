@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 import pytest
+from botocore.exceptions import ClientError
 from fastapi import FastAPI
 
 from buyer import worker as mod_worker
@@ -14,7 +15,13 @@ from buyer.api import ApiBuyer
 from buyer.config import ConfigBuyer
 from buyer.orcamento import LedgerDynamo
 from buyer.tarefas import RegistroTarefa, RepositorioTarefas
-from buyer.worker import Worker, pedido_de_dados, texto_para_agente, worker_do_ambiente
+from buyer.worker import (
+    Worker,
+    motivo_da_falha,
+    pedido_de_dados,
+    texto_para_agente,
+    worker_do_ambiente,
+)
 from tests.conftest import PAY_TO_TESTE
 from tests.kms_falso import KmsFalso, signer_falso
 from tests.test_buyer_api import PEDIDO, USUARIO, Disparos, corpo, evento
@@ -134,6 +141,60 @@ def test_modo_agente_usa_o_mesmo_worker(m: Montagem, monkeypatch: pytest.MonkeyP
     assert reg.resultado == {"resposta": "Escolha: Transportadora Ipê", "compras": []}
     assert "SAO" in recebidos[0]
     assert "teto" not in recebidos[0].lower()
+
+
+def _negado(mensagem: str, codigo: str = "AccessDeniedException") -> ClientError:
+    return ClientError({"Error": {"Code": codigo, "Message": mensagem}}, "ConverseStream")
+
+
+def test_agente_sem_acesso_ao_bedrock_explica_o_passo(
+    m: Montagem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from buyer import agente
+
+    role = "arn:aws:sts::123456789012:assumed-role/pagamento/sessao"
+
+    async def negar(_: Any, __: str) -> str:
+        raise _negado(
+            f"User: {role} is not authorized to perform the required AWS Marketplace "
+            "actions (aws-marketplace:ViewSubscriptions, aws-marketplace:Subscribe)"
+        )
+
+    monkeypatch.setattr(agente, "criar_agente", lambda sessao, modelo=None: sessao)
+    monkeypatch.setattr(agente, "executar_agente", negar)
+    tarefa_id = m.criar("0.05", {**PEDIDO, "modo": "agente"})
+
+    reg = m.executar(tarefa_id)
+
+    assert reg is not None
+    assert reg.status == "erro"
+    erro = reg.resultado["erro"] if reg.resultado else ""
+    assert erro.startswith("falha na execução (ClientError): ")
+    assert "AWS Marketplace" in erro
+    assert role not in erro
+    assert m.ler(tarefa_id)["gasto_usdc"] == "0"
+
+
+@pytest.mark.parametrize(
+    ("mensagem", "trecho"),
+    [
+        ("Model use case details have not been submitted for this account.", "caso de uso"),
+        (
+            "User: x is not authorized to perform: bedrock:InvokeModel on resource: y",
+            "política IAM",
+        ),
+        ("You don't have access to the model with the specified model ID.", "README"),
+    ],
+)
+def test_motivo_de_acesso_negado(mensagem: str, trecho: str) -> None:
+    assert trecho in motivo_da_falha(_negado(mensagem))
+
+
+def test_motivo_de_outros_erros_so_tem_o_tipo() -> None:
+    assert motivo_da_falha(_negado("lento", "ThrottlingException")) == (
+        "falha na execução (ClientError)"
+    )
+    assert motivo_da_falha(ValueError("segredo")) == "falha na execução (ValueError)"
 
 
 def test_conversoes_do_pedido() -> None:

@@ -251,6 +251,7 @@ describe('pedido e tarefa', () => {
       state: 'estado1',
       code_challenge_method: 'S256',
       code_challenge: 'desafio1',
+      lang: 'pt-BR',
     });
   });
 });

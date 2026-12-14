@@ -202,7 +202,8 @@ Carteira do buyer no KMS: `0x549c760167b3303F2e0961c8A24538f551EC57d1`. Pedido S
 | Teto insuficiente | 0,03 | 0,03 | 2ª pontualidade **bloqueada antes de assinar** (disponível 0 < 0,02); fica com a Transportadora Ipê (R$ 49,95), a mais barata | econômica [`0xc8222742…f814`](https://sepolia.basescan.org/tx/0xc8222742e644635d6ca3956b713f6cf28f9869a337f781266ea8ba6a845af814), pontualidade [`0x3766d48e…9447`](https://sepolia.basescan.org/tx/0x3766d48ee729f6bd1e401d282793fac8f5ef44a85ddc71b58f8f94863fd79447) |
 | Dados grátis bastam | 0,05 | 0 | SAO → POA até 15/12 18h: só o Expresso Colibri chega a tempo pelo catálogo | nenhuma |
 
-Modo agente (Strands + Bedrock, mesmo WalletGuard): habilite o modelo no console do Bedrock e rode
+Modo agente (Strands + Bedrock, mesmo WalletGuard): com o modelo liberado na conta (veja
+[Modo agente na AWS](#modo-agente-na-aws-bedrock)), rode
 `uv run python -m buyer pedir --modo agente --teto 0.05 "SAO para CWB, 10 kg, até sexta 12h, aceito R$ 10 a mais"`.
 O id do modelo vem de `BUYER_BEDROCK_MODEL_ID` (padrão `global.anthropic.claude-opus-5-5`).
 
@@ -235,7 +236,8 @@ vem do ambiente do backend e o valor do catálogo. O corpo de `POST /tarefas` re
 
 Achados do cdk-nag reconhecidos no código, cada um com motivo: KMS5 (chave assimétrica não rotaciona), APIG4 no
 seller (público por definição do x402), COG2/COG3/COG8 (MFA opcional e plano Plus pago), L1 (Python 3.12 fixado)
-e IAM5 do perfil de inferência entre regiões do Bedrock.
+e IAM5 do perfil de inferência entre regiões do Bedrock e da ativação do modelo no AWS Marketplace (só quando
+o próprio Bedrock chama, condição `aws:CalledViaLast`).
 
 O frontend **não** vai para a AWS (sem S3 nem CloudFront): roda no seu computador e fala com a API e o Cognito que
 estão na AWS. Outra porta: `-c frontendUrl=http://localhost:8080` no deploy (Cognito só aceita `http` em localhost).
@@ -277,7 +279,8 @@ Sem `-c walletKmsKeyArn=...` a stack cria uma chave nova (`alias/logistica-x402-
 for apagada); nesse caso rode `BUYER_KMS_KEY_ARN=alias/logistica-x402-buyer uv run python -m buyer endereco` e mande
 USDC de teste para o endereço em <https://faucet.circle.com/> (Base Sepolia). O `payTo` do seller (e a allowlist do
 buyer) vem de `sellerPayTo` em `infra/cdk.json`; troque com `-c sellerPayTo=0x...` se quiser. O modo agente usa
-`global.anthropic.claude-opus-5-5` (`-c bedrockModelId=...`): habilite o acesso ao modelo no console do Bedrock.
+`global.anthropic.claude-opus-5-5` (`-c bedrockModelId=...`); veja
+[Modo agente na AWS](#modo-agente-na-aws-bedrock) se der `AccessDeniedException`.
 
 Saídas usadas nos próximos passos:
 
@@ -325,6 +328,11 @@ Abra **http://localhost:5173** (use `localhost`, não `127.0.0.1`: é o endereç
 **Entrar**, use a senha temporária do e-mail e defina a definitiva (12+ caracteres com maiúscula, minúscula, número e
 símbolo; evite vírgula para o passo 5). Em **Opções avançadas** fica o teto por tarefa. `Ctrl+C` para o servidor.
 
+A tela de login é o **login gerenciado** do Cognito (versão nova), em português (`lang=pt-BR`) e com o mesmo
+visual do site: papel, botão escuro em pílula, links terracota e o mapa das rotas ao fundo, nos temas claro e
+escuro (segue o sistema). O estilo está em `infra/lib/login-editorial.ts` e as imagens em `infra/login/`; vale
+para o app client do frontend e não muda quem pode entrar (continua só por convite).
+
 O site tem duas abas:
 
 - **Cotar frete** (exige login): origem e destino vêm do `catalogo.json` (todas as cidades do seller, destinos
@@ -347,6 +355,47 @@ Testes do site (vitest + jsdom e eslint, os mesmos do check `quality` da CI):
 ```bash
 cd frontend && npm ci --ignore-scripts && npm run check   # prettier, eslint, vitest com cobertura ≥ 80%
 ```
+
+### Modo agente na AWS (Bedrock)
+
+O modo **Regras** não usa o Bedrock; o modo **Agente** chama o Claude Opus 5.5 pelo perfil de inferência global
+com a role do worker de pagamento. Se o resultado mostrar `falha na execução (AccessDeniedException)`, a AWS
+negou a chamada ao modelo. O texto depois dos dois-pontos diz qual causa foi; a mensagem completa fica no log:
+
+```bash
+aws logs filter-log-events --log-group-name /aws/lambda/logistica-x402-buyer-pagamento \
+  --filter-pattern AccessDeniedException --max-items 3 --query "events[].message" --output text
+```
+
+As causas, da mais comum para a menos comum:
+
+1. **Assinatura do modelo no AWS Marketplace.** Na primeira chamada a um modelo de terceiros, o Bedrock assina a
+   oferta em nome de quem chama, e a role do worker não tinha `aws-marketplace:ViewSubscriptions/Subscribe`. A
+   wallet stack agora dá essas duas ações à role de pagamento, valendo só quando quem chama o Marketplace é o
+   Bedrock (`aws:CalledViaLast = bedrock.amazonaws.com`). Basta o novo deploy abaixo.
+2. **Formulário de caso de uso da Anthropic** (uma vez por conta, só pelo console, com o usuário administrador):
+   no [console do Bedrock em us-east-1](https://us-east-1.console.aws.amazon.com/bedrock/home?region=us-east-1#/model-catalog),
+   abra **Model catalog**, escolha **Claude Opus 5.5** (Anthropic) e clique em **Open in playground**. Se aparecer
+   o pedido de **use case details**, preencha e envie (empresa, site, uso: "protótipo acadêmico de agente de
+   logística"), depois mande uma mensagem de teste no playground. A liberação leva alguns minutos (até 15).
+3. **Política IAM** (mensagem "not authorized to perform: bedrock:..."): o modelo do deploy não bate com o
+   configurado. Confira `-c bedrockModelId=...` e repita o deploy.
+
+Novo deploy (só wallet e buyer mudam: IAM do Marketplace e estilo do login):
+
+```bash
+export AWS_PROFILE=seu-perfil AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
+export MSYS_NO_PATHCONV=1
+cd infra
+npm ci --ignore-scripts
+KEY_ARN=$(aws kms describe-key --key-id alias/fellowship-buyer --query KeyMetadata.Arn --output text)
+npx cdk diff LogisticaX402Wallet LogisticaX402Buyer -c walletKmsKeyArn="$KEY_ARN"   # revise IAM e Cognito
+npx cdk deploy LogisticaX402Wallet LogisticaX402Buyer -c walletKmsKeyArn="$KEY_ARN" --require-approval never
+cd ..
+```
+
+O `FrontendConfig` não muda, então o `frontend/config.json` continua valendo. Depois do deploy, peça uma cotação
+no modo **Agente** de novo (a primeira pode levar um pouco mais, enquanto o Bedrock ativa o modelo).
 
 ### 5. Teste 401 (sem token, nada criado) e 200 (usuário convidado)
 

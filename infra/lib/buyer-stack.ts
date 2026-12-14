@@ -18,6 +18,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import type { Construct } from 'constructs';
 import { ARQUITETURA, RUNTIME_PYTHON, codigoPython } from './codigo-python.js';
 import { estagioPadrao, grupoDeLogs } from './comum.js';
+import { estiloDoLogin } from './login-editorial.js';
 import { NOME_FUNCAO_PAGAMENTO } from './wallet-stack.js';
 
 export interface BuyerStackProps extends StackProps {
@@ -104,6 +105,8 @@ export class BuyerStack extends Stack {
 
     const dominio = this.userPool.addDomain('Dominio', {
       cognitoDomain: { domainPrefix: props.prefixoDominio },
+      // Login gerenciado (versão nova): aceita o estilo editorial do site (login-editorial.ts).
+      managedLoginVersion: cognito.ManagedLoginVersion.NEWER_MANAGED_LOGIN,
     });
 
     this.cliente = this.userPool.addClient('Frontend', {
@@ -122,6 +125,7 @@ export class BuyerStack extends Stack {
       },
       supportedIdentityProviders: [cognito.UserPoolClientIdentityProvider.COGNITO],
     });
+    estiloDoLogin(this, this.userPool, this.cliente);
 
     // --- Worker de pagamento (role da wallet stack, imutável aqui) ------------------------
     const rolePagamento = iam.Role.fromRoleArn(this, 'RolePagamento', props.rolePagamento.roleArn, {

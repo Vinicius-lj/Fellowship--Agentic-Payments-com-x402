@@ -107,6 +107,24 @@ export class WalletStack extends Stack {
         'Perfil de inferência entre regiões: o Bedrock escolhe a região do modelo de base. ' +
         'O acesso só vale via o perfil fixado (condição bedrock:InferenceProfileArn).',
     });
+    // Na primeira chamada a um modelo de terceiros, o Bedrock assina a oferta no AWS Marketplace
+    // em nome de quem chama. Sem estas ações a invocação falha com AccessDeniedException. A
+    // condição só vale quando é o próprio Bedrock que faz a chamada ao Marketplace.
+    this.rolePagamento.addToPolicy(
+      // nosemgrep: cdk-iam-wildcard-resource -- ações do Marketplace não têm ARN de recurso; a condição aws:CalledViaLast limita ao Bedrock.
+      new iam.PolicyStatement({
+        sid: 'BedrockAtivarModeloNoMarketplace',
+        actions: ['aws-marketplace:ViewSubscriptions', 'aws-marketplace:Subscribe'],
+        resources: ['*'],
+        conditions: { StringEquals: { 'aws:CalledViaLast': 'bedrock.amazonaws.com' } },
+      }),
+    );
+    Validations.of(this.rolePagamento).acknowledge({
+      id: 'AwsSolutions-IAM5[Resource::*]',
+      reason:
+        'aws-marketplace:ViewSubscriptions/Subscribe não têm ARN de recurso. Só valem quando o ' +
+        'Bedrock chama o Marketplace (aws:CalledViaLast) para ativar o modelo fixado.',
+    });
 
     new CfnOutput(this, 'ChaveKmsArn', { value: this.chave.keyArn });
     new CfnOutput(this, 'TabelaLedger', { value: this.tabela.tableName });
