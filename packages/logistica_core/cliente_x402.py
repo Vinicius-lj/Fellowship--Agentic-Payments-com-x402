@@ -40,3 +40,20 @@ async def oferta_402(http: httpx.AsyncClient, req: Requisicao) -> PaymentRequire
     if not isinstance(decodificado, PaymentRequired):
         raise CompraRecusadaError("seller respondeu x402 v1; o projeto só aceita v2")
     return decodificado
+
+
+def motivo_recusa(resp: httpx.Response) -> str:
+    """Por que o seller recusou um pagamento já enviado (campo ``error`` do novo 402).
+
+    Só o código público do erro (ex.: ``insufficient_funds``); nunca o header de pagamento.
+    """
+    base = f"HTTP {resp.status_code}"
+    cabecalho = resp.headers.get(PAYMENT_REQUIRED_HEADER)
+    if resp.status_code != 402 or not cabecalho:
+        return base
+    try:
+        decodificado = decode_payment_required_header(cabecalho)
+    except ValueError:
+        return base
+    erro = getattr(decodificado, "error", None)
+    return f"{base}, {erro}" if erro else base

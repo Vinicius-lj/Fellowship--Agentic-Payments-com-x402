@@ -32,3 +32,14 @@ def test_saida_utf8_reconfigura_fluxos_de_texto(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(sys, "stdout", falso)
     saida_utf8()
     assert falso.encoding == "utf-8"
+
+
+def test_motivo_recusa_sem_cabecalho_ou_invalido() -> None:
+    import httpx
+
+    from logistica_core.cliente_x402 import motivo_recusa
+
+    assert motivo_recusa(httpx.Response(500)) == "HTTP 500"
+    assert motivo_recusa(httpx.Response(402)) == "HTTP 402"
+    ruim = httpx.Response(402, headers={"payment-required": "nao-e-base64"})
+    assert motivo_recusa(ruim) == "HTTP 402"

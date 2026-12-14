@@ -30,6 +30,7 @@ from logistica_core.cliente_x402 import (
     CompraFalhouError,
     CompraRecusadaError,
     Requisicao,
+    motivo_recusa,
     oferta_402,
 )
 from logistica_core.x402_rede import ESQUEMA, REDE, USDC_BASE_SEPOLIA, atomico_para_usdc
@@ -113,7 +114,7 @@ async def comprar(
     )
     cabecalho = resp.headers.get(PAYMENT_RESPONSE_HEADER)
     if resp.status_code != 200 or not cabecalho:
-        raise CompraFalhouError(f"pagamento não aceito em {req.caminho}: HTTP {resp.status_code}")
+        raise CompraFalhouError(f"pagamento não aceito em {req.caminho}: {motivo_recusa(resp)}")
     liquidacao = decode_payment_response_header(cabecalho)
     if not liquidacao.success:
         raise CompraFalhouError(f"liquidação falhou: {liquidacao.error_reason}")
