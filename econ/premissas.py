@@ -129,7 +129,7 @@ class Premissas:
         "5",
         "GB-s",
         "hipótese",
-        "1 GB x ~5 s com 1 compra (Fase 4 mediu ~16 s com 3 compras)",
+        "1 GB x ~5 s com 1 compra (o deploy na AWS mediu ~16 s com 3 compras)",
     )
     buyer_req_api_por_tarefa: Premissa = _p(
         "HTTP API do buyer por tarefa", "3", "req", "hipótese", "POST /tarefas + 2 consultas"

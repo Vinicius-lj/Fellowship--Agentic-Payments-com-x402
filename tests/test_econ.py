@@ -1,11 +1,11 @@
-"""Fase 5: viabilidade econômica (Base Mainnet simulada) e comparativo de KPI."""
+"""Viabilidade econômica de um endpoint na Base Mainnet (simulação)."""
 
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from econ import kpi, viabilidade
+from econ import viabilidade
 from econ.__main__ import main
 from econ.premissas import PADRAO, Premissa
 
@@ -78,90 +78,15 @@ def test_formatacao() -> None:
     assert viabilidade.usd(Decimal("-4.2")) == "-US$ 4,20"
     assert viabilidade.usd(Decimal("1234.5")) == "US$ 1.234,50"
     assert viabilidade.usd(Decimal("-0.0014")) == "-< US$ 0,01"
-    assert kpi.brl(Decimal("91.27")) == "R$ 91,27"
     assert Premissa("x", Decimal(1), "u", "hipótese").hipotese
-
-
-def test_casos_e_atendiveis() -> None:
-    casos = kpi.casos()
-    assert len(casos) == 70
-    atendiveis = [p for p in casos if kpi.atendivel(p)]
-    assert len(atendiveis) == 50
-    assert all(p.rota in {"SAO-REC", "SAO-MAO"} for p in casos if p not in atendiveis)
-
-
-def test_agente_bate_a_partida_no_kpi() -> None:
-    c = kpi.comparar()
-    k = {x.estrategia: x for x in c.kpis}
-    partida = k["Partida: menor preço da Rede Econômica"]
-    agente = k["Agente (teto 0,05)"]
-    expressa = k["Alternativa: expressa mais rápida"]
-    assert agente.casos == partida.casos == 50
-    assert agente.custo_por_envio_no_prazo < partida.custo_por_envio_no_prazo
-    assert agente.custo_por_envio_no_prazo < expressa.custo_por_envio_no_prazo
-    assert agente.pct_no_prazo > partida.pct_no_prazo
-    assert agente.gasto_usdc <= Decimal("0.05") * agente.casos  # teto por tarefa respeitado
-    assert agente.consultas_com_gasto_zero > 0
-    assert agente.decisoes_pela_pontualidade > 0
-    delta, pct = kpi.variacao(c, partida.estrategia, agente.estrategia)
-    assert delta < 0
-    assert pct < 0
-
-
-def test_agente_usa_teto_do_backend() -> None:
-    pedido = next(
-        p
-        for p in kpi.casos()
-        if p.rota == "SAO-CWB" and p.tolerancia_brl == 10 and p.prazo_limite.day == 18
-    )
-    com_005 = kpi.agente(pedido, Decimal("0.05"))
-    com_003 = kpi.agente(pedido, Decimal("0.03"))
-    sem = kpi.agente(pedido, Decimal(0))
-    assert com_005.gasto_usdc == Decimal("0.05")
-    assert com_005.envio is not None
-    assert com_005.envio.transportadora == "Rodoviário Araucária"
-    assert com_003.gasto_usdc == Decimal("0.03")
-    assert com_003.bloqueios == 1
-    assert com_003.envio is not None
-    assert com_003.envio.transportadora == "Transportadora Ipê"
-    assert sem.gasto_usdc == 0
-    assert sem.envio is None  # teto 0: nada comprado, e o catálogo sozinho não decide
-
-
-def test_fonte_simulada_fora_de_cobertura_nao_cobra() -> None:
-    import asyncio
-
-    from buyer.orcamento import LedgerMemoria
-
-    ledger = LedgerMemoria()
-    ledger.abrir_tarefa("t", 50_000)
-    fonte = kpi.FonteSimulada("t", ledger)
-    r = asyncio.run(
-        fonte.comprar_informacao(
-            "rede-expressa", {"origem": "SAO", "destino": "REC", "peso_kg": 10, "volume_m3": 0.05}
-        )
-    )
-    assert r.status == "erro"
-    assert ledger.saldo("t").confirmado == 0
-    assert ledger.saldo("t").reservado == 0
-
-
-def test_partida_expressa_sem_cobertura_cai_para_economica() -> None:
-    pedido = next(p for p in kpi.casos() if p.rota == "SAO-REC")
-    r = kpi.partida_expressa_mais_rapida(pedido)
-    assert r.envio is not None
-    assert r.envio.rede == "rede-economica"
-    assert r.gasto_usdc == Decimal("0.04")
 
 
 def test_cli_grava_relatorios(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--saida", str(tmp_path)]) == 0
     saida = capsys.readouterr().out
     assert "Preço de equilíbrio" in saida
-    assert "Agente vs partida" in saida
-    for nome in ("viabilidade.md", "kpi.md", "viabilidade.csv", "kpi-casos.csv"):
+    for nome in ("viabilidade.md", "viabilidade.csv"):
         assert (tmp_path / nome).stat().st_size > 0
-    assert len((tmp_path / "kpi-casos.csv").read_text(encoding="utf-8").splitlines()) == 151
 
 
 def test_cli_recusa_volume_invalido(tmp_path: Path) -> None:

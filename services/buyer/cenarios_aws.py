@@ -1,4 +1,4 @@
-"""Roda os cenários do desafio contra a API do buyer JÁ publicada na AWS (Fase 5).
+"""Roda os cenários do desafio contra a API do buyer JÁ publicada na AWS.
 
 Usa só a API pública do buyer (com o token de acesso de um usuário convidado), exatamente
 como o frontend: ``PUT /config`` grava o teto (Opções avançadas, fora do chat), ``POST

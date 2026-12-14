@@ -52,7 +52,7 @@ Inferência estimada por tarefa (modo agente): 5.379 tokens de entrada e 600 de 
 | Tokens de saída por tarefa | 600 | tokens | hipótese |
 | KMS: chave assimétrica | 1 | US$/mês | [link](https://aws.amazon.com/kms/pricing/) |
 | KMS: Sign com chave ECC (US$ 0,15 por 10 mil; sem franquia) | 0.000015 | US$ | [link](https://aws.amazon.com/kms/pricing/) |
-| Worker: GB-s por tarefa (1 GB x ~5 s com 1 compra (Fase 4 mediu ~16 s com 3 compras)) | 5 | GB-s | hipótese |
+| Worker: GB-s por tarefa (1 GB x ~5 s com 1 compra (o deploy na AWS mediu ~16 s com 3 compras)) | 5 | GB-s | hipótese |
 | HTTP API do buyer por tarefa (POST /tarefas + 2 consultas) | 3 | req | hipótese |
 | DynamoDB: escritas por tarefa (tarefa, teto, reserva, confirmação) | 6 | WRU | hipótese |
 | DynamoDB: leituras por tarefa | 4 | RRU | hipótese |

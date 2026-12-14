@@ -1,1 +1,1 @@
-"""Fase 5: viabilidade econômica (Base Mainnet, simulada) e comparativo de KPI."""
+"""Viabilidade econômica de um endpoint na Base Mainnet (simulação)."""

@@ -1,4 +1,4 @@
-"""Cenários na AWS (Fase 5): roteiro contra uma API do buyer falsa que roda a estratégia real.
+"""Cenários na AWS: roteiro contra uma API do buyer falsa que roda a estratégia real.
 
 A API falsa imita o contrato de ``buyer.api`` (teto em ``/config``, 202 em ``POST /tarefas``,
 polling em ``GET /tarefas/{id}``) e decide com ``buyer.estrategia.decidir`` + fonte simulada,
@@ -13,7 +13,6 @@ from typing import Any
 
 import httpx
 import pytest
-from econ.kpi import FonteSimulada
 
 from buyer import cenarios_aws
 from buyer.__main__ import main
@@ -21,6 +20,7 @@ from buyer.estrategia import decidir, descrever
 from buyer.orcamento import LedgerMemoria
 from buyer.worker import pedido_de_dados
 from logistica_core.x402_rede import atomico_para_usdc, usdc_para_atomico
+from tests.fonte_simulada import FonteSimulada
 
 ACESSO_FALSO = "acesso-falso-de-teste"
 
