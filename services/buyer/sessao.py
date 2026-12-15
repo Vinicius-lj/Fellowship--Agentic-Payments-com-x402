@@ -33,6 +33,15 @@ CAMPOS_POR_OFERTA: dict[str, tuple[frozenset[str], frozenset[str]]] = {
 }
 
 
+# Códigos públicos de recusa do x402 que valem uma explicação na tela (o resto vai como veio).
+DICAS_RECUSA: dict[str, str] = {
+    "insufficient_funds": (
+        "a carteira do buyer não tem USDC de teste suficiente na Base Sepolia; "
+        "recarregue em faucet.circle.com"
+    ),
+}
+
+
 class ParametrosInvalidosError(ValueError):
     """Oferta desconhecida ou parâmetros fora do contrato da oferta (nada é comprado)."""
 
@@ -45,6 +54,8 @@ class ResultadoConsulta:
     valor_usdc: str | None = None
     transacao: str | None = None
     motivo: str | None = None
+    orcamento_disponivel_usdc: str | None = None
+    """Em ``erro``: quanto do teto ainda está livre, para não confundir falha com orçamento."""
 
     def para_json(self) -> str:
         return json.dumps(
@@ -84,6 +95,8 @@ class Sessao:
     ledger: Ledger
     evidencias: Path | None = None
     compras: list[CompraConfirmada] = field(default_factory=list)
+    falhas: list[dict[str, str]] = field(default_factory=list)
+    """Compras que o seller ou a rede recusaram (não são bloqueios do teto)."""
     _catalogo: dict[str, Any] | None = None
 
     async def ler_catalogo(self) -> dict[str, Any]:
@@ -106,13 +119,26 @@ class Sessao:
         except CompraBloqueadaError as e:
             return ResultadoConsulta("bloqueado", o.id, motivo=str(e))
         except (ParametrosInvalidosError, CompraRecusadaError, CompraFalhouError) as e:
-            return ResultadoConsulta("erro", o.id, motivo=str(e))
+            return self._falha(o.id, str(e))
         except httpx.HTTPError as e:
-            return ResultadoConsulta("erro", o.id, motivo=f"falha de rede: {type(e).__name__}")
+            return self._falha(o.id, f"falha de rede: {type(e).__name__}")
         self.compras.append(compra)
         self._registrar_evidencia(compra)
         return ResultadoConsulta(
             "ok", o.id, dados=dados, valor_usdc=compra.valor_usdc, transacao=compra.transacao
+        )
+
+    def _falha(self, id_oferta: str, motivo: str) -> ResultadoConsulta:
+        dica = next((d for codigo, d in DICAS_RECUSA.items() if codigo in motivo), None)
+        if dica:
+            motivo = f"{motivo} ({dica})"
+        log.warning(
+            "compra falhou tarefa=%s oferta=%s motivo=%s", self.tarefa_id, id_oferta, motivo
+        )
+        self.falhas.append({"oferta": id_oferta, "motivo": motivo})
+        disponivel = atomico_para_usdc(self.ledger.saldo(self.tarefa_id).disponivel)
+        return ResultadoConsulta(
+            "erro", id_oferta, motivo=motivo, orcamento_disponivel_usdc=str(disponivel)
         )
 
     def _registrar_evidencia(self, compra: CompraConfirmada) -> None:

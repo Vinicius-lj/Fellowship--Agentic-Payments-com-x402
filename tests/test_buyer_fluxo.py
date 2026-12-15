@@ -203,6 +203,26 @@ def test_falha_depois_da_autorizacao_libera_a_reserva(
     assert reserva.status == "liberada"
 
 
+def test_carteira_sem_usdc_e_erro_do_seller_e_nao_bloqueio_do_teto(
+    app: FastAPI, facilitador: FacilitadorFalso
+) -> None:
+    facilitador.valido = False
+    facilitador.motivo_invalido = "insufficient_funds"
+
+    async def corpo(amb: Ambiente) -> Any:
+        return await amb.sessao.comprar_informacao("rede-expressa", CWB_SEXTA.parametros_cotacao())
+
+    r, amb = rodar(app, "1", corpo)
+    assert r.status == "erro"
+    assert "insufficient_funds" in (r.motivo or "")
+    assert "carteira do buyer" in (r.motivo or "")
+    # O teto continua livre: a ferramenta diz isso ao modelo para ele não chamar de orçamento.
+    assert r.orcamento_disponivel_usdc == "1"
+    assert amb.sessao.falhas == [{"oferta": "rede-expressa", "motivo": r.motivo}]
+    assert amb.ledger.bloqueios("tarefa") == []
+    assert '"orcamento_disponivel_usdc": "1"' in r.para_json()
+
+
 def test_recurso_fora_da_cobertura_libera_a_reserva(app: FastAPI) -> None:
     async def corpo(amb: Ambiente) -> Any:
         return await amb.sessao.comprar_informacao(

@@ -138,7 +138,7 @@ def test_modo_agente_usa_o_mesmo_worker(m: Montagem, monkeypatch: pytest.MonkeyP
     reg = m.executar(tarefa_id)
 
     assert reg is not None
-    assert reg.resultado == {"resposta": "Escolha: Transportadora Ipê", "compras": []}
+    assert reg.resultado == {"escolha": "Transportadora Ipê", "observacoes": [], "compras": []}
     assert "SAO" in recebidos[0]
     assert "teto" not in recebidos[0].lower()
 

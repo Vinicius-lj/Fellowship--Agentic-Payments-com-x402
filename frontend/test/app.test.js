@@ -302,6 +302,40 @@ describe('logado', () => {
     expect(destino().value).toBe('REC');
   });
 
+  it('preenche o formulário com o que o texto do pedido diz', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await abrir();
+      const texto = document.querySelector('#pedido [name=texto]');
+      texto.value = 'De Fortaleza para Recife, 25 kg, entregar até 30/12 às 12h, R$ 15 a mais';
+      texto.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(400);
+      expect(origem().value).toBe('FOR');
+      expect(destino().value).toBe('REC');
+      const campo = (n) => document.querySelector(`#pedido [name=${n}]`).value;
+      expect(campo('prazo')).toMatch(/-12-30T12:00$/);
+      expect(campo('tolerancia_brl')).toBe('15');
+      expect(campo('peso_kg')).toBe('25');
+      expect($('texto-dica').textContent).toBe(
+        'Do texto para o formulário: rota, prazo, peso, valor a mais. Vale o que está no formulário.',
+      );
+      expect($('rota-titulo').textContent).toBe('Fortaleza/CE (FOR) → Recife/PE (REC)');
+      texto.value = 'qualquer coisa';
+      texto.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(400);
+      expect($('texto-dica').textContent).toMatch(/^Nada do texto foi reconhecido/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('explica o modo escolhido', async () => {
+    await abrir();
+    expect($('modo-dica').textContent).toMatch(/^Regras: o backend aplica/);
+    escolher(document.querySelector('#pedido [name=modo]'), 'agente');
+    expect($('modo-dica').textContent).toMatch(/^Agente: o Claude Haiku 4.5/);
+  });
+
   it('sem catálogo avisa e não deixa enviar pedido', async () => {
     await abrir({ rotas: { 'catalogo.json': resposta(404) } });
     expect($('catalogo-falta').hidden).toBe(false);
@@ -386,7 +420,7 @@ describe('logado', () => {
     expect($('medidor').getAttribute('aria-valuenow')).toBe('100');
     expect($('medidor').style.getPropertyValue('--pct')).toBe('100%');
     expect($('compras-total').textContent).toBe('3 · 0,05 USDC');
-    expect($('bloqueios').textContent).toBe('Nenhum bloqueio.');
+    expect($('bloqueios').textContent).toBe('Nenhum bloqueio nem recusa.');
     expect([...$('etapas').children].every((li) => li.classList.contains('feita'))).toBe(true);
     expect(document.querySelector('#pedido button[type=submit]').disabled).toBe(false);
   });
@@ -401,7 +435,11 @@ describe('logado', () => {
           status: 'erro',
           teto_usdc: '0.03',
           gasto_usdc: '0.01',
-          resultado: { resposta: malicioso, erro: 'falhou' },
+          resultado: {
+            resposta: `**${malicioso}**`,
+            erro: 'falhou',
+            falhas: [{ oferta: 'rede-expressa', motivo: 'HTTP 402, insufficient_funds' }],
+          },
           compras: [{ oferta: 'rede-economica', valor_usdc: '0.01', transacao: null }],
           bloqueios: [{ oferta: 'historico-pontualidade', motivo: malicioso }],
         }),
@@ -414,6 +452,9 @@ describe('logado', () => {
     expect($('resposta').textContent).toBe(malicioso);
     expect($('erro').textContent).toBe('falhou');
     expect($('bloqueios').textContent).toContain('Histórico de Pontualidade');
+    expect($('bloqueios').querySelector('.recusa').textContent).toBe(
+      'Rede Expressa recusouHTTP 402, insufficient_funds',
+    );
     expect($('compras').textContent).toContain('sem hash de transação');
     expect($('etapas').classList.contains('erro')).toBe(true);
     expect($('status').dataset.status).toBe('erro');

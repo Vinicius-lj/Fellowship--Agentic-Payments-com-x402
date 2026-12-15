@@ -1259,6 +1259,23 @@ a.compra-tx {
   display: block;
 }
 
+.bloqueio.recusa {
+  background: var(--acento-suave);
+  color: var(--acento-forte);
+}
+
+.dica-texto {
+  margin: -6px 0 4px;
+}
+
+.dica-modo {
+  margin: -4px 0 6px;
+}
+
+.dica-catalogo {
+  margin-top: 8px;
+}
+
 /* ------------------------------ desenvolvedores ------------------------------ */
 
 .dev-heroi {

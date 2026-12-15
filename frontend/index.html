@@ -156,9 +156,13 @@
 
               <label class="campo campo-largo">
                 <span>Pedido em texto</span>
-                <textarea name="texto" rows="2" maxlength="1000">
+                <textarea name="texto" rows="2" maxlength="1000" aria-describedby="texto-dica">
 entregar até sexta 12h, aceito pagar até R$ 10 a mais por melhor pontualidade</textarea>
               </label>
+              <p id="texto-dica" class="dica dica-texto" aria-live="polite">
+                Ao digitar, rota, prazo, peso, volume e o valor a mais que forem reconhecidos
+                preenchem o formulário abaixo. Vale o que está no formulário.
+              </p>
 
               <fieldset class="rota-campos">
                 <legend>Rota</legend>
@@ -217,12 +221,13 @@ entregar até sexta 12h, aceito pagar até R$ 10 a mais por melhor pontualidade<
                 </label>
                 <label class="campo">
                   <span>Modo</span>
-                  <select name="modo">
+                  <select name="modo" aria-describedby="modo-dica">
                     <option value="regras">Regras (determinístico)</option>
                     <option value="agente">Agente (Bedrock)</option>
                   </select>
                 </label>
               </div>
+              <p id="modo-dica" class="dica dica-modo"></p>
 
               <div class="rodape-form">
                 <button type="submit" class="botao botao-primario">
@@ -238,6 +243,11 @@ entregar até sexta 12h, aceito pagar até R$ 10 a mais por melhor pontualidade<
                 <div class="cartao-cabeca">
                   <h2>Catálogo grátis</h2>
                   <p id="rota-titulo" class="dica">Escolha uma rota.</p>
+                  <p class="dica dica-catalogo">
+                    Só a cobertura de cada consulta: quem atende a rota e a faixa típica da rede.
+                    Preço do frete em R$, entrega prevista por transportadora e pontualidade só vêm
+                    com a compra.
+                  </p>
                 </div>
                 <svg
                   id="mapa-rota"
@@ -322,7 +332,7 @@ entregar até sexta 12h, aceito pagar até R$ 10 a mais por melhor pontualidade<
                 <ol id="compras" class="linha-tempo"></ol>
               </div>
               <div>
-                <h3>Bloqueios antes de assinar</h3>
+                <h3>Bloqueios e recusas</h3>
                 <ul id="bloqueios" class="bloqueios"></ul>
               </div>
             </div>

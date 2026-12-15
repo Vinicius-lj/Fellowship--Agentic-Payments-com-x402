@@ -300,7 +300,7 @@
         'Rede Econômica',
         preco('rede-economica'),
         eco
-          ? `${eco.transportadoras.join(', ')} · ${eco.prazo_dias_min}–${eco.prazo_dias_max} dias`
+          ? `${eco.transportadoras.join(', ')} · faixa da rede: ${eco.prazo_dias_min}–${eco.prazo_dias_max} dias`
           : 'Sem cobertura nesta rota.',
         !eco,
       ),
@@ -312,7 +312,7 @@
             'EX',
             'Rede Expressa',
             preco('rede-expressa'),
-            `${exp.transportadoras.join(', ')} · ${exp.transito_horas_min}–${exp.transito_horas_max} h após a coleta`,
+            `${exp.transportadoras.join(', ')} · faixa da rede: ${exp.transito_horas_min}–${exp.transito_horas_max} h após a coleta`,
           )
         : itemRota(
             'EX',
@@ -469,7 +469,56 @@
       li.append(el('strong', null, b.nome), document.createTextNode(b.motivo));
       bloqueios.append(li);
     }
-    if (!v.bloqueios.length) bloqueios.append(el('li', 'vazio', 'Nenhum bloqueio.'));
+    // Recusas do seller ou da rede depois de assinar: não são falta de teto.
+    for (const f of v.falhas) {
+      const li = el('li', 'bloqueio recusa');
+      li.append(el('strong', null, `${f.nome} recusou`), document.createTextNode(f.motivo));
+      bloqueios.append(li);
+    }
+    if (!v.bloqueios.length && !v.falhas.length) {
+      bloqueios.append(el('li', 'vazio', 'Nenhum bloqueio nem recusa.'));
+    }
+  }
+
+  const DICAS_MODO = {
+    regras:
+      'Regras: o backend aplica as regras de decisão do projeto, sem IA e sem custo de modelo. ' +
+      'Mesma entrada, mesma resposta.',
+    agente:
+      'Agente: o Claude Haiku 4.5 (Bedrock) decide com as mesmas regras e o mesmo teto, e ' +
+      'também lê o pedido em texto como contexto.',
+  };
+
+  function mostrarModo() {
+    $('modo-dica').textContent = DICAS_MODO[campo('pedido', 'modo').value] ?? '';
+  }
+
+  /** Preenche o formulário com o que o texto do pedido diz (a pessoa vê e pode corrigir). */
+  function aplicarTexto() {
+    const campos = UI.lerTexto(campo('pedido', 'texto').value, catalogo, new Date());
+    const nomes = [];
+    if (campos.origem && campos.destino) {
+      campo('pedido', 'origem').value = campos.origem;
+      atualizarDestinos();
+      campo('pedido', 'destino').value = campos.destino;
+      mostrarRota();
+      nomes.push('rota');
+    }
+    const rotulos = {
+      prazo: 'prazo',
+      data_coleta: 'coleta',
+      peso_kg: 'peso',
+      volume_m3: 'volume',
+      tolerancia_brl: 'valor a mais',
+    };
+    for (const [nome, rotulo] of Object.entries(rotulos)) {
+      if (campos[nome] === undefined) continue;
+      campo('pedido', nome).value = campos[nome];
+      nomes.push(rotulo);
+    }
+    $('texto-dica').textContent = nomes.length
+      ? `Do texto para o formulário: ${nomes.join(', ')}. Vale o que está no formulário.`
+      : 'Nada do texto foi reconhecido; preencha o formulário. Vale o que está nele.';
   }
 
   async function acompanhar(tarefaId) {
@@ -531,7 +580,14 @@
     campo('pedido', 'origem').addEventListener('change', () => atualizarDestinos());
     campo('pedido', 'destino').addEventListener('change', mostrarRota);
     $('inverter').addEventListener('click', inverterRota);
+    campo('pedido', 'modo').addEventListener('change', mostrarModo);
+    let espera = null;
+    campo('pedido', 'texto').addEventListener('input', () => {
+      clearTimeout(espera);
+      espera = setTimeout(aplicarTexto, 400);
+    });
     prazosPadrao();
+    mostrarModo();
     mostrarSessao();
 
     const catalogoPronto = carregarCatalogo();

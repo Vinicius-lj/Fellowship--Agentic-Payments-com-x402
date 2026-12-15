@@ -157,7 +157,7 @@
       escolha: r.escolha ?? (concluida && !r.resposta ? 'Nenhuma transportadora escolhida' : null),
       motivo: r.motivo ?? null,
       dadoDecisivo: r.dado_decisivo ?? (r.motivo ? 'Nenhum' : null),
-      resposta: r.resposta ?? null,
+      resposta: limparMarkdown(r.resposta),
       erro: r.erro ?? null,
       observacoes: Array.isArray(r.observacoes) ? r.observacoes.map(String) : [],
       gasto: String(t.gasto_usdc ?? '0'),
@@ -171,6 +171,11 @@
         valor: String(c.valor_usdc),
         transacao: c.transacao ?? null,
         link: linkTx(c.transacao),
+      })),
+      falhas: (r.falhas ?? []).map((f) => ({
+        oferta: f.oferta,
+        nome: cat ? nomeOferta(cat, f.oferta) : f.oferta,
+        motivo: f.motivo,
       })),
       bloqueios: (t.bloqueios ?? []).map((b) => ({
         oferta: b.oferta,
@@ -230,6 +235,123 @@
     return `${dataLocal(d)}T12:00`;
   }
 
+  const DIAS_SEMANA = {
+    domingo: 0,
+    segunda: 1,
+    terca: 2,
+    quarta: 3,
+    quinta: 4,
+    sexta: 5,
+    sabado: 6,
+  };
+
+  function semAcento(texto) {
+    return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  }
+
+  function numero(texto) {
+    return texto.replace(',', '.');
+  }
+
+  /** Hora de um trecho como "12h", "às 9h30", "18:00"; sem hora, `padrao`. */
+  function hora(trecho, padrao) {
+    const m = /(?:^|\s)(?:as\s+)?(\d{1,2})(?:h(\d{2})?|:(\d{2}))/.exec(trecho ?? '');
+    if (!m) return padrao;
+    const h = Number(m[1]);
+    const min = Number(m[2] ?? m[3] ?? 0);
+    if (h > 23 || min > 59) return padrao;
+    return `${doisDigitos(h)}:${doisDigitos(min)}`;
+  }
+
+  /** "30/12", "30/12/2026" → data local; sem ano, a próxima ocorrência a partir de hoje. */
+  function dataDoTexto(dia, mes, ano, agora) {
+    const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+    let d = new Date(ano ? Number(ano) : hoje.getFullYear(), Number(mes) - 1, Number(dia));
+    if (d.getMonth() !== Number(mes) - 1) return null;
+    if (!ano && d < hoje) d = new Date(d.getFullYear() + 1, d.getMonth(), d.getDate());
+    return d;
+  }
+
+  /**
+   * Lê o pedido em texto e devolve os campos do formulário que reconheceu.
+   *
+   * Determinístico e só no navegador: o resultado vai para o formulário, que a pessoa vê e
+   * pode corrigir antes de enviar. O que o backend recebe é sempre o formulário.
+   */
+  function lerTexto(texto, cat, agora) {
+    const t = semAcento(String(texto ?? ''));
+    const campos = {};
+
+    const prazo = /ate\s+(?:o\s+dia\s+|dia\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?([^,.;]*)/.exec(t);
+    if (prazo) {
+      const d = dataDoTexto(prazo[1], prazo[2], prazo[3], agora);
+      if (d) campos.prazo = `${dataLocal(d)}T${hora(prazo[4], '18:00')}`;
+    } else {
+      const dia =
+        /ate\s+(?:a\s+|o\s+)?(domingo|segunda|terca|quarta|quinta|sexta|sabado)([^,.;]*)/.exec(t);
+      if (dia) {
+        const d = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+        d.setDate(d.getDate() + ((DIAS_SEMANA[dia[1]] - d.getDay() + 7) % 7 || 7));
+        campos.prazo = `${dataLocal(d)}T${hora(dia[2], '18:00')}`;
+      }
+    }
+
+    const coleta = /coleta\s+(?:em\s+|dia\s+|no\s+dia\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/.exec(
+      t,
+    );
+    if (coleta) {
+      const d = dataDoTexto(coleta[1], coleta[2], coleta[3], agora);
+      if (d) campos.data_coleta = dataLocal(d);
+    }
+
+    const tolerancia = /r\$\s*(\d+(?:[.,]\d+)?)\s*(?:reais\s+)?a\s+mais/.exec(t);
+    if (tolerancia) campos.tolerancia_brl = numero(tolerancia[1]);
+    const peso = /(\d+(?:[.,]\d+)?)\s*(?:kg|quilos?)\b/.exec(t);
+    if (peso) campos.peso_kg = numero(peso[1]);
+    const volume = /(\d+(?:[.,]\d+)?)\s*(?:m3|m³|metros? cubicos?)/.exec(t);
+    if (volume) campos.volume_m3 = numero(volume[1]);
+
+    if (cat) {
+      // Cidades na ordem em que aparecem no texto (nome sem a UF, ou o código).
+      const achadas = [];
+      for (const [codigo, rotulo] of Object.entries(cat.cidades)) {
+        const nome = semAcento(String(rotulo).split('/')[0]);
+        const i = [
+          t.indexOf(nome),
+          new RegExp(`\\b${codigo.toLowerCase()}\\b`).exec(t)?.index ?? -1,
+        ]
+          .filter((n) => n >= 0)
+          .sort((a, b) => a - b)[0];
+        if (i !== undefined) achadas.push({ codigo, i });
+      }
+      achadas.sort((a, b) => a.i - b.i);
+      if (achadas.length >= 2) {
+        const [o, d] = achadas;
+        if (cat.rotas.some((r) => r.origem === o.codigo && r.destino === d.codigo)) {
+          campos.origem = o.codigo;
+          campos.destino = d.codigo;
+        }
+      }
+    }
+    return campos;
+  }
+
+  /** Tira a marcação de markdown que o modelo às vezes manda (negrito, títulos, listas). */
+  function limparMarkdown(texto) {
+    if (texto === null || texto === undefined) return null;
+    return String(texto)
+      .split('\n')
+      .map((l) =>
+        l
+          .replace(/\*\*|__|`/g, '')
+          .replace(/^\s*(#{1,6}\s+|[-*•]\s+)/, '')
+          .trim(),
+      )
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
   /** Painel a mostrar para o hash da URL: `#dev…` é a documentação, o resto é a cotação. */
   function painelDoHash(hash) {
     return /^#dev(?:-|$)/.test(hash ?? '') ? 'dev' : 'cotar';
@@ -255,6 +377,8 @@
     dataLocal,
     proximaSexta,
     painelDoHash,
+    lerTexto,
+    limparMarkdown,
   };
   raiz.LogisticaUI = api;
 })(globalThis);

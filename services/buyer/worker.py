@@ -111,12 +111,12 @@ class Worker:
 
     async def _decidir(self, reg: RegistroTarefa, sessao: Sessao) -> dict[str, Any]:
         if reg.modo == "agente":
-            from buyer.agente import criar_agente, executar_agente
+            from buyer.agente import criar_agente, estruturar_resposta, executar_agente
 
             resposta = await executar_agente(
                 criar_agente(sessao, self.modelo), texto_para_agente(reg.pedido)
             )
-            return {"resposta": resposta}
+            return estruturar_resposta(resposta)
         d = await decidir(pedido_de_dados(reg.pedido), sessao)
         return {
             "escolha": descrever(d.escolha) if d.escolha else None,
@@ -140,6 +140,8 @@ class Worker:
                 sessao = Sessao(tarefa_id, http, pagador, self.ledger)
                 resultado = await self._decidir(reg, sessao)
                 resumo = sessao.resumo()
+            if sessao.falhas:
+                resultado["falhas"] = list(sessao.falhas)
             resultado["compras"] = [
                 {"oferta": c.oferta, "valor_usdc": c.valor_usdc, "explorador": c.explorador}
                 for c in resumo.compras
