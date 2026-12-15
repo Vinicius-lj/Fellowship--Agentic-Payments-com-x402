@@ -41,13 +41,14 @@ class FacilitadorFalso:
     """Implementa o protocolo FacilitatorClient do SDK e registra as chamadas."""
 
     valido: bool = True
+    motivo_invalido: str = "invalid_signature"
     verificados: list[tuple[PaymentPayload, PaymentRequirements]] = field(default_factory=list)
     liquidados: list[tuple[PaymentPayload, PaymentRequirements]] = field(default_factory=list)
 
     async def verify(self, payload: PaymentPayload, req: PaymentRequirements) -> VerifyResponse:
         self.verificados.append((payload, req))
         if not self.valido:
-            return VerifyResponse(is_valid=False, invalid_reason="invalid_signature")
+            return VerifyResponse(is_valid=False, invalid_reason=self.motivo_invalido)
         return VerifyResponse(is_valid=True, payer=payload.payload["authorization"]["from"])
 
     async def settle(self, payload: PaymentPayload, req: PaymentRequirements) -> SettleResponse:

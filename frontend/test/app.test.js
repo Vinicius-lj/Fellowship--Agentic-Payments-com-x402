@@ -302,6 +302,51 @@ describe('logado', () => {
     expect(destino().value).toBe('REC');
   });
 
+  it('cota pelo texto: só o texto vai, no modo agente, sem depender do formulário', async () => {
+    const fetch = await abrir({
+      rotas: {
+        'POST /tarefas': resposta(202, { tarefa_id: 't9', status: 'pendente', teto_usdc: '0.05' }),
+        'GET /tarefas/t9': resposta(200, {
+          tarefa_id: 't9',
+          status: 'concluida',
+          teto_usdc: '0.05',
+          gasto_usdc: '0',
+          resultado: { escolha: null, motivo: 'falta o prazo', observacoes: [] },
+          compras: [],
+          bloqueios: [],
+        }),
+      },
+    });
+    document.querySelector('#pedido [name=prazo]').value = '';
+    const texto = document.querySelector('#pedido-texto [name=texto]');
+    texto.value = 'De Fortaleza para Recife, 25 kg, até 30/12 às 12h';
+    $('pedido-texto').requestSubmit();
+    await vi.waitFor(() => expect($('status').textContent).toBe('Concluída'));
+    const post = fetch.chamadas.find((c) => c.opcoes.method === 'POST');
+    expect(JSON.parse(post.opcoes.body)).toEqual({
+      entrada: 'texto',
+      modo: 'agente',
+      texto: 'De Fortaleza para Recife, 25 kg, até 30/12 às 12h',
+    });
+    const botao = $('pedido-texto').querySelector('button[type=submit]');
+    expect(botao.disabled).toBe(false);
+    expect(botao.textContent.trim()).toBe('Cotar pelo texto');
+  });
+
+  it('texto vazio não chama a API', async () => {
+    const fetch = await abrir();
+    document.querySelector('#pedido-texto [name=texto]').value = '';
+    $('pedido-texto').requestSubmit();
+    expect(fetch.chamadas.some((c) => c.opcoes.method === 'POST')).toBe(false);
+  });
+
+  it('explica o modo escolhido', async () => {
+    await abrir();
+    expect($('modo-dica').textContent).toMatch(/^Regras: o backend aplica/);
+    escolher(document.querySelector('#pedido [name=modo]'), 'agente');
+    expect($('modo-dica').textContent).toMatch(/^Agente: o Claude Haiku 4.5.*formulário\.$/);
+  });
+
   it('sem catálogo avisa e não deixa enviar pedido', async () => {
     await abrir({ rotas: { 'catalogo.json': resposta(404) } });
     expect($('catalogo-falta').hidden).toBe(false);
@@ -386,7 +431,7 @@ describe('logado', () => {
     expect($('medidor').getAttribute('aria-valuenow')).toBe('100');
     expect($('medidor').style.getPropertyValue('--pct')).toBe('100%');
     expect($('compras-total').textContent).toBe('3 · 0,05 USDC');
-    expect($('bloqueios').textContent).toBe('Nenhum bloqueio.');
+    expect($('bloqueios').textContent).toBe('Nenhum bloqueio nem recusa.');
     expect([...$('etapas').children].every((li) => li.classList.contains('feita'))).toBe(true);
     expect(document.querySelector('#pedido button[type=submit]').disabled).toBe(false);
   });
@@ -401,7 +446,11 @@ describe('logado', () => {
           status: 'erro',
           teto_usdc: '0.03',
           gasto_usdc: '0.01',
-          resultado: { resposta: malicioso, erro: 'falhou' },
+          resultado: {
+            resposta: `**${malicioso}**`,
+            erro: 'falhou',
+            falhas: [{ oferta: 'rede-expressa', motivo: 'HTTP 402, insufficient_funds' }],
+          },
           compras: [{ oferta: 'rede-economica', valor_usdc: '0.01', transacao: null }],
           bloqueios: [{ oferta: 'historico-pontualidade', motivo: malicioso }],
         }),
@@ -414,6 +463,9 @@ describe('logado', () => {
     expect($('resposta').textContent).toBe(malicioso);
     expect($('erro').textContent).toBe('falhou');
     expect($('bloqueios').textContent).toContain('Histórico de Pontualidade');
+    expect($('bloqueios').querySelector('.recusa').textContent).toBe(
+      'Rede Expressa recusouHTTP 402, insufficient_funds',
+    );
     expect($('compras').textContent).toContain('sem hash de transação');
     expect($('etapas').classList.contains('erro')).toBe(true);
     expect($('status').dataset.status).toBe('erro');
@@ -448,7 +500,9 @@ describe('logado', () => {
     });
     $('pedido').requestSubmit();
     await vi.waitFor(() => expect($('aviso').textContent).toBe('verifique: prazo'));
-    expect(document.querySelector('#pedido .rotulo-botao').textContent).toBe('Pedir cotação');
+    expect(document.querySelector('#pedido .rotulo-botao').textContent).toBe(
+      'Cotar pelo formulário',
+    );
   });
 
   it('erro sem corpo vira "erro <status>"', async () => {

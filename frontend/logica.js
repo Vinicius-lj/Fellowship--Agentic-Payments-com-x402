@@ -157,7 +157,7 @@
       escolha: r.escolha ?? (concluida && !r.resposta ? 'Nenhuma transportadora escolhida' : null),
       motivo: r.motivo ?? null,
       dadoDecisivo: r.dado_decisivo ?? (r.motivo ? 'Nenhum' : null),
-      resposta: r.resposta ?? null,
+      resposta: limparMarkdown(r.resposta),
       erro: r.erro ?? null,
       observacoes: Array.isArray(r.observacoes) ? r.observacoes.map(String) : [],
       gasto: String(t.gasto_usdc ?? '0'),
@@ -172,6 +172,11 @@
         transacao: c.transacao ?? null,
         link: linkTx(c.transacao),
       })),
+      falhas: (r.falhas ?? []).map((f) => ({
+        oferta: f.oferta,
+        nome: cat ? nomeOferta(cat, f.oferta) : f.oferta,
+        motivo: f.motivo,
+      })),
       bloqueios: (t.bloqueios ?? []).map((b) => ({
         oferta: b.oferta,
         nome: cat ? nomeOferta(cat, b.oferta) : b.oferta,
@@ -180,10 +185,17 @@
     };
   }
 
-  /** Corpo do `POST /tarefas`. Nunca leva teto, valor nem destinatário: isso é do backend. */
-  function montarPedido(campos) {
+  /**
+   * Corpo do `POST /tarefas`. Nunca leva teto, valor nem destinatário: isso é do backend.
+   *
+   * Pelo texto, só o texto (e só o agente entende); pelo formulário, só os campos.
+   */
+  function montarPedido(campos, entrada = 'formulario') {
+    if (entrada === 'texto') {
+      return { entrada: 'texto', modo: 'agente', texto: String(campos.texto ?? '') };
+    }
     const pedido = {
-      texto: String(campos.texto ?? ''),
+      entrada: 'formulario',
       modo: campos.modo === 'agente' ? 'agente' : 'regras',
       origem: campos.origem,
       destino: campos.destino,
@@ -230,6 +242,22 @@
     return `${dataLocal(d)}T12:00`;
   }
 
+  /** Tira a marcação de markdown que o modelo às vezes manda (negrito, títulos, listas). */
+  function limparMarkdown(texto) {
+    if (texto === null || texto === undefined) return null;
+    return String(texto)
+      .split('\n')
+      .map((l) =>
+        l
+          .replace(/\*\*|__|`/g, '')
+          .replace(/^\s*(#{1,6}\s+|[-*•]\s+)/, '')
+          .trim(),
+      )
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
   /** Painel a mostrar para o hash da URL: `#dev…` é a documentação, o resto é a cotação. */
   function painelDoHash(hash) {
     return /^#dev(?:-|$)/.test(hash ?? '') ? 'dev' : 'cotar';
@@ -255,6 +283,7 @@
     dataLocal,
     proximaSexta,
     painelDoHash,
+    limparMarkdown,
   };
   raiz.LogisticaUI = api;
 })(globalThis);

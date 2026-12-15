@@ -300,7 +300,7 @@
         'Rede Econômica',
         preco('rede-economica'),
         eco
-          ? `${eco.transportadoras.join(', ')} · ${eco.prazo_dias_min}–${eco.prazo_dias_max} dias`
+          ? `${eco.transportadoras.join(', ')} · faixa da rede: ${eco.prazo_dias_min}–${eco.prazo_dias_max} dias`
           : 'Sem cobertura nesta rota.',
         !eco,
       ),
@@ -312,7 +312,7 @@
             'EX',
             'Rede Expressa',
             preco('rede-expressa'),
-            `${exp.transportadoras.join(', ')} · ${exp.transito_horas_min}–${exp.transito_horas_max} h após a coleta`,
+            `${exp.transportadoras.join(', ')} · faixa da rede: ${exp.transito_horas_min}–${exp.transito_horas_max} h após a coleta`,
           )
         : itemRota(
             'EX',
@@ -469,7 +469,28 @@
       li.append(el('strong', null, b.nome), document.createTextNode(b.motivo));
       bloqueios.append(li);
     }
-    if (!v.bloqueios.length) bloqueios.append(el('li', 'vazio', 'Nenhum bloqueio.'));
+    // Recusas do seller ou da rede depois de assinar: não são falta de teto.
+    for (const f of v.falhas) {
+      const li = el('li', 'bloqueio recusa');
+      li.append(el('strong', null, `${f.nome} recusou`), document.createTextNode(f.motivo));
+      bloqueios.append(li);
+    }
+    if (!v.bloqueios.length && !v.falhas.length) {
+      bloqueios.append(el('li', 'vazio', 'Nenhum bloqueio nem recusa.'));
+    }
+  }
+
+  const DICAS_MODO = {
+    regras:
+      'Regras: o backend aplica as regras de decisão do projeto, sem IA e sem custo de modelo. ' +
+      'Mesma entrada, mesma resposta.',
+    agente:
+      'Agente: o Claude Haiku 4.5 (Bedrock) decide com as mesmas regras e o mesmo teto, a ' +
+      'partir dos campos do formulário.',
+  };
+
+  function mostrarModo() {
+    $('modo-dica').textContent = DICAS_MODO[campo('pedido', 'modo').value] ?? '';
   }
 
   async function acompanhar(tarefaId) {
@@ -483,17 +504,21 @@
     avisar('A tarefa ainda está rodando; recarregue mais tarde.');
   }
 
-  async function enviarPedido(evento) {
+  async function enviarPedido(evento, entrada) {
     evento.preventDefault();
     const form = evento.target;
     if (!form.reportValidity()) return;
+    // Uma cotação por vez: os dois botões ficam presos até a resposta.
+    const botoes = [...document.querySelectorAll('#pedido-texto, #pedido')].map((f) =>
+      f.querySelector('button[type=submit]'),
+    );
     const botao = form.querySelector('button[type=submit]');
     const rotulo = botao.querySelector('.rotulo-botao');
-    botao.disabled = true;
+    for (const b of botoes) b.disabled = true;
     botao.classList.add('ocupado');
     rotulo.textContent = 'Cotando…';
     avisar('');
-    const pedido = UI.montarPedido(Object.fromEntries(new FormData(form)));
+    const pedido = UI.montarPedido(Object.fromEntries(new FormData(form)), entrada);
     try {
       const criada = await api('POST', '/tarefas', pedido);
       mostrarTarefa({ status: criada.status, teto_usdc: criada.teto_usdc, gasto_usdc: '0' });
@@ -502,9 +527,10 @@
     } catch (e) {
       avisar(e.message);
     } finally {
-      botao.disabled = false;
+      // Sem catálogo o formulário continua sem rota; o texto não depende dele.
+      for (const b of botoes) b.disabled = Boolean(b.closest('#pedido')) && !catalogo;
       botao.classList.remove('ocupado');
-      rotulo.textContent = 'Pedir cotação';
+      rotulo.textContent = rotulo.dataset.rotulo;
     }
   }
 
@@ -526,12 +552,15 @@
     $('entrar').addEventListener('click', () => void entrar());
     $('entrar-heroi').addEventListener('click', () => void entrar());
     $('sair').addEventListener('click', sair);
-    $('pedido').addEventListener('submit', (e) => void enviarPedido(e));
+    $('pedido').addEventListener('submit', (e) => void enviarPedido(e, 'formulario'));
+    $('pedido-texto').addEventListener('submit', (e) => void enviarPedido(e, 'texto'));
     $('config').addEventListener('submit', (e) => void salvarConfig(e));
     campo('pedido', 'origem').addEventListener('change', () => atualizarDestinos());
     campo('pedido', 'destino').addEventListener('change', mostrarRota);
     $('inverter').addEventListener('click', inverterRota);
+    campo('pedido', 'modo').addEventListener('change', mostrarModo);
     prazosPadrao();
+    mostrarModo();
     mostrarSessao();
 
     const catalogoPronto = carregarCatalogo();

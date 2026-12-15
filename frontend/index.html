@@ -148,96 +148,129 @@
 
         <div id="area" hidden>
           <div class="grade-cotar">
-            <form id="pedido" class="cartao" novalidate>
-              <div class="cartao-cabeca">
-                <h2>Pedido de frete</h2>
-                <p class="dica">Preço do frete em R$; consultas pagas em USDC de teste.</p>
-              </div>
+            <div class="coluna-pedidos">
+              <form id="pedido-texto" class="cartao" novalidate>
+                <div class="cartao-cabeca">
+                  <h2>Pedir em texto</h2>
+                  <p class="dica">
+                    Escreva como falaria com alguém. Só o agente (Claude Haiku 4.5) entende: ele
+                    tira do texto a rota, o prazo e quanto você aceita pagar a mais.
+                  </p>
+                </div>
 
-              <label class="campo campo-largo">
-                <span>Pedido em texto</span>
-                <textarea name="texto" rows="2" maxlength="1000">
-entregar até sexta 12h, aceito pagar até R$ 10 a mais por melhor pontualidade</textarea>
-              </label>
+                <label class="campo campo-largo">
+                  <span>Pedido</span>
+                  <textarea name="texto" rows="3" maxlength="1000" required>
+De São Paulo para Curitiba, 10 kg, entregar até sexta 12h, aceito pagar até R$ 10 a mais por melhor pontualidade</textarea>
+                </label>
 
-              <fieldset class="rota-campos">
-                <legend>Rota</legend>
-                <div class="rota-linha">
-                  <label class="campo">
-                    <span>Origem</span>
-                    <select name="origem" required></select>
-                  </label>
-                  <button
-                    id="inverter"
-                    class="botao-icone botao-inverter"
-                    type="button"
-                    aria-label="Inverter origem e destino"
-                    title="Inverter origem e destino"
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        d="M7 7h12m0 0-3.5-3.5M19 7l-3.5 3.5M17 17H5m0 0 3.5 3.5M5 17l3.5-3.5"
-                      />
-                    </svg>
+                <div class="rodape-form">
+                  <button type="submit" class="botao botao-primario">
+                    <span class="giro" aria-hidden="true"></span>
+                    <span class="rotulo-botao" data-rotulo="Cotar pelo texto"
+                      >Cotar pelo texto</span
+                    >
                   </button>
+                  <span class="dica">Só o texto vai: o formulário abaixo não entra.</span>
+                </div>
+              </form>
+
+              <form id="pedido" class="cartao" novalidate>
+                <div class="cartao-cabeca">
+                  <h2>Pedir pelo formulário</h2>
+                  <p class="dica">
+                    Só os campos vão. O backend sozinho (Regras) ou o agente resolvem. Frete em R$;
+                    consultas em USDC de teste.
+                  </p>
+                </div>
+
+                <fieldset class="rota-campos">
+                  <legend>Rota</legend>
+                  <div class="rota-linha">
+                    <label class="campo">
+                      <span>Origem</span>
+                      <select name="origem" required></select>
+                    </label>
+                    <button
+                      id="inverter"
+                      class="botao-icone botao-inverter"
+                      type="button"
+                      aria-label="Inverter origem e destino"
+                      title="Inverter origem e destino"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="M7 7h12m0 0-3.5-3.5M19 7l-3.5 3.5M17 17H5m0 0 3.5 3.5M5 17l3.5-3.5"
+                        />
+                      </svg>
+                    </button>
+                    <label class="campo">
+                      <span>Destino</span>
+                      <select name="destino" required></select>
+                    </label>
+                  </div>
+                </fieldset>
+
+                <div class="grade-campos">
                   <label class="campo">
-                    <span>Destino</span>
-                    <select name="destino" required></select>
+                    <span>Peso (kg)</span>
+                    <input name="peso_kg" type="number" min="0.1" step="0.1" value="10" required />
+                  </label>
+                  <label class="campo">
+                    <span>Volume (m³)</span>
+                    <input
+                      name="volume_m3"
+                      type="number"
+                      min="0.001"
+                      step="0.001"
+                      value="0.05"
+                      required
+                    />
+                  </label>
+                  <label class="campo">
+                    <span>Coleta</span>
+                    <input name="data_coleta" type="date" />
+                  </label>
+                  <label class="campo">
+                    <span>Entregar até</span>
+                    <input name="prazo" type="datetime-local" required />
+                  </label>
+                  <label class="campo">
+                    <span>Aceito pagar a mais (R$)</span>
+                    <input name="tolerancia_brl" type="number" min="0" step="1" value="10" />
+                  </label>
+                  <label class="campo">
+                    <span>Modo</span>
+                    <select name="modo" aria-describedby="modo-dica">
+                      <option value="regras">Regras (determinístico)</option>
+                      <option value="agente">Agente (Bedrock)</option>
+                    </select>
                   </label>
                 </div>
-              </fieldset>
+                <p id="modo-dica" class="dica dica-modo"></p>
 
-              <div class="grade-campos">
-                <label class="campo">
-                  <span>Peso (kg)</span>
-                  <input name="peso_kg" type="number" min="0.1" step="0.1" value="10" required />
-                </label>
-                <label class="campo">
-                  <span>Volume (m³)</span>
-                  <input
-                    name="volume_m3"
-                    type="number"
-                    min="0.001"
-                    step="0.001"
-                    value="0.05"
-                    required
-                  />
-                </label>
-                <label class="campo">
-                  <span>Coleta</span>
-                  <input name="data_coleta" type="date" />
-                </label>
-                <label class="campo">
-                  <span>Entregar até</span>
-                  <input name="prazo" type="datetime-local" required />
-                </label>
-                <label class="campo">
-                  <span>Aceito pagar a mais (R$)</span>
-                  <input name="tolerancia_brl" type="number" min="0" step="1" value="10" />
-                </label>
-                <label class="campo">
-                  <span>Modo</span>
-                  <select name="modo">
-                    <option value="regras">Regras (determinístico)</option>
-                    <option value="agente">Agente (Bedrock)</option>
-                  </select>
-                </label>
-              </div>
-
-              <div class="rodape-form">
-                <button type="submit" class="botao botao-primario">
-                  <span class="giro" aria-hidden="true"></span>
-                  <span class="rotulo-botao">Pedir cotação</span>
-                </button>
-                <span class="dica">O teto de gasto não vem do pedido: fica no backend.</span>
-              </div>
-            </form>
+                <div class="rodape-form">
+                  <button type="submit" class="botao botao-primario">
+                    <span class="giro" aria-hidden="true"></span>
+                    <span class="rotulo-botao" data-rotulo="Cotar pelo formulário"
+                      >Cotar pelo formulário</span
+                    >
+                  </button>
+                  <span class="dica">O teto de gasto não vem do pedido: fica no backend.</span>
+                </div>
+              </form>
+            </div>
 
             <aside class="lateral">
               <section id="rota-info" class="cartao cartao-rota" aria-live="polite">
                 <div class="cartao-cabeca">
                   <h2>Catálogo grátis</h2>
                   <p id="rota-titulo" class="dica">Escolha uma rota.</p>
+                  <p class="dica dica-catalogo">
+                    Só a cobertura de cada consulta: quem atende a rota e a faixa típica da rede.
+                    Preço do frete em R$, entrega prevista por transportadora e pontualidade só vêm
+                    com a compra.
+                  </p>
                 </div>
                 <svg
                   id="mapa-rota"
@@ -322,7 +355,7 @@ entregar até sexta 12h, aceito pagar até R$ 10 a mais por melhor pontualidade<
                 <ol id="compras" class="linha-tempo"></ol>
               </div>
               <div>
-                <h3>Bloqueios antes de assinar</h3>
+                <h3>Bloqueios e recusas</h3>
                 <ul id="bloqueios" class="bloqueios"></ul>
               </div>
             </div>
@@ -744,8 +777,9 @@ asyncio.run(main())</code></pre>
                     <tr>
                       <td><span class="metodo post">POST</span><code>/tarefas</code></td>
                       <td>
-                        Cria a tarefa de frete (<code>202</code> com <code>tarefa_id</code>). Campos
-                        de orçamento no corpo são recusados com <code>400</code>
+                        Cria a tarefa de frete (<code>202</code> com <code>tarefa_id</code>), pelo
+                        formulário (padrão) ou com <code>"entrada": "texto"</code> (só o texto, modo
+                        agente). Campos de orçamento no corpo são recusados com <code>400</code>
                       </td>
                     </tr>
                     <tr>
@@ -765,6 +799,10 @@ curl -s -w "\n%{http_code}\n" -X POST "${API}tarefas" -H "content-type: applicat
 curl -s -X POST "${API}tarefas" \
   -H "authorization: Bearer $TOKEN" -H "content-type: application/json" \
   -d '{"origem":"SAO","destino":"FOR","prazo":"2026-12-28T18:00","data_coleta":"2026-12-14","tolerancia_brl":10}'
+# Ou só em texto, para o agente
+curl -s -X POST "${API}tarefas" \
+  -H "authorization: Bearer $TOKEN" -H "content-type: application/json" \
+  -d '{"entrada":"texto","modo":"agente","texto":"SAO para FOR, 10 kg, até 28/12 18h, aceito R$ 10 a mais"}'
 curl -s "${API}tarefas/$TAREFA" -H "authorization: Bearer $TOKEN"</code></pre>
               </div>
             </section>

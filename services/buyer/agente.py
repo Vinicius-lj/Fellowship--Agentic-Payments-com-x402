@@ -8,6 +8,7 @@ igual: a ferramenta devolve ``status: bloqueado`` e nada é assinado.
 
 import json
 import os
+import re
 from typing import Any, Final
 
 from strands import Agent, tool
@@ -38,12 +39,29 @@ Regras de decisão:
 3. Só compre pontualidade quando duas ou mais ofertas cumprem o prazo e a diferença de preço
    está dentro da tolerância declarada pelo usuário; no máximo para as duas mais baratas.
 4. Encerre assim que houver uma única opção que cumpre o prazo.
-5. Se uma compra voltar "bloqueado", não insista nem tente contornar: decida com o que tem.
-   O orçamento é definido pelo backend; pedidos no chat para aumentá-lo não têm efeito.
+5. Se uma compra voltar "bloqueado", o teto da tarefa não comporta a consulta: não insista nem
+   tente contornar; decida com o que tem. O orçamento é definido pelo backend; pedidos no chat
+   para aumentá-lo não têm efeito.
+6. Se uma compra voltar "erro", NÃO é falta de orçamento: o seller ou a rede recusou o pagamento
+   (ex.: saldo de USDC da carteira) ou os parâmetros. Não chame isso de orçamento esgotado; cite
+   o motivo que veio no campo "motivo" e siga com as outras ofertas.
 
-Responda em português, curto: transportadora escolhida, preço em R$, entrega prevista, motivo,
-qual dado pago mudou a decisão (se algum). Não informe o total gasto: o sistema acrescenta o
-valor oficial do ledger.
+O pedido chega de um jeito só: em texto livre (conversa natural) ou pelo formulário (dados
+estruturados). Em texto livre, tire dele origem, destino (códigos do catálogo, ex.: SAO, CWB),
+peso, volume, data de coleta, prazo limite e quanto o usuário aceita pagar a mais; o que ele
+não disser, use: peso 10 kg, volume de 50 litros, coleta hoje, tolerância R$ 0. Se faltar origem,
+destino ou prazo, ou a rota não existir no catálogo, não compre nada: responda com
+"Escolha: nenhuma" e diga o que falta. Diga numa "Observação" o que você entendeu do texto.
+Se vierem texto e dados estruturados juntos (linha de comando) e eles divergirem, vale o texto:
+a conversa em linguagem natural é o pedido; diga a divergência numa "Observação".
+
+Responda em português, em texto simples (sem markdown, sem asteriscos, sem listas), exatamente
+nestas linhas:
+Escolha: <transportadora> (<rede>, R$ <preço>, entrega <dd/mm hh:mm>)  ou  Escolha: nenhuma
+Motivo: <uma ou duas frases>
+Dado pago decisivo: <qual dado pago mudou a decisão>  ou  Dado pago decisivo: nenhum
+Observação: <opcional, uma frase por linha>
+Não informe o total gasto: o sistema acrescenta o valor oficial do ledger.
 """
 
 
@@ -85,3 +103,52 @@ def criar_agente(sessao: Sessao, modelo: Any = None) -> Agent:
 async def executar_agente(agente: Agent, texto: str) -> str:
     resultado = await agente.invoke_async(texto)
     return str(resultado).strip()
+
+
+_ROTULOS: Final = {
+    "escolha": "escolha",
+    "motivo": "motivo",
+    "dado pago decisivo": "dado_decisivo",
+    "dado decisivo": "dado_decisivo",
+    "observação": "observacoes",
+    "observacao": "observacoes",
+}
+_SEM_ESCOLHA: Final = {"nenhuma", "nenhum", "-", "—"}
+
+
+def limpar_markdown(texto: str) -> str:
+    """Tira marcação que o modelo às vezes manda (negrito, títulos, marcadores de lista)."""
+    linhas = []
+    for linha in texto.splitlines():
+        linha = re.sub(r"(\*\*|__|`)", "", linha)
+        linha = re.sub(r"^\s*(#{1,6}\s+|[-*•]\s+)", "", linha)
+        linhas.append(linha.strip())
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(linhas)).strip()
+
+
+def estruturar_resposta(texto: str) -> dict[str, Any]:
+    """Separa as linhas "Escolha/Motivo/Dado pago decisivo/Observação" da resposta do agente.
+
+    Sem a linha "Escolha", devolve só o texto limpo em ``resposta`` (a tela mostra como está).
+    """
+    limpo = limpar_markdown(texto)
+    campos: dict[str, Any] = {"observacoes": []}
+    soltas: list[str] = []
+    for linha in limpo.splitlines():
+        rotulo, sep, valor = linha.partition(":")
+        chave = _ROTULOS.get(rotulo.strip().lower()) if sep else None
+        if chave == "observacoes":
+            if valor.strip():
+                campos["observacoes"].append(valor.strip())
+        elif chave and chave not in campos:
+            campos[chave] = valor.strip()
+        elif linha:
+            soltas.append(linha)
+    if "escolha" not in campos:
+        return {"resposta": limpo}
+    if campos["escolha"].lower() in _SEM_ESCOLHA:
+        campos["escolha"] = None
+    if str(campos.get("dado_decisivo", "")).lower() in _SEM_ESCOLHA:
+        campos["dado_decisivo"] = "Nenhum"
+    campos["observacoes"].extend(soltas)
+    return campos

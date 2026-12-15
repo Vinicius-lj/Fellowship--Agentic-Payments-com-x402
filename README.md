@@ -336,8 +336,15 @@ para o app client do frontend e não muda quem pode entrar (continua só por con
 O site tem duas abas:
 
 - **Cotar frete** (exige login): origem e destino vêm do `catalogo.json` (todas as cidades do seller, destinos
-  filtrados pelas rotas cadastradas), com o que o catálogo grátis já diz da rota (distância, quem atende, prazos e
-  preço de cada consulta). O resultado mostra a escolha, o motivo, o dado pago decisivo, o gasto contra o teto e as
+  filtrados pelas rotas cadastradas), com o que o catálogo grátis já diz da rota (distância, quem atende, faixa
+  típica de cada rede e preço de cada consulta; preço do frete em R$, entrega por transportadora e pontualidade
+  só vêm com a compra). Há **dois botões de cotação**. **Cotar pelo texto**: só o pedido em linguagem
+  natural vai para a API (`entrada: "texto"`), e só o agente entende; ele tira do texto rota, prazo, peso e
+  quanto você aceita pagar a mais, e diz o que entendeu. **Cotar pelo formulário**: só os campos vão
+  (`entrada: "formulario"`), e o backend sozinho (Regras) ou o agente resolvem. **Regras** é a decisão do próprio backend, sem IA: as regras de decisão do projeto aplicadas em
+  código, mesma entrada, mesma resposta e sem custo de modelo. **Agente** usa o Claude Haiku 4.5 com as mesmas
+  regras e o mesmo teto (na linha de comando, que manda texto e campos juntos, em divergência vale o texto). Recusas do seller depois de assinar (ex.: `insufficient_funds`, carteira sem USDC de
+  teste) aparecem em "Bloqueios e recusas", separadas dos bloqueios do teto. O resultado mostra a escolha, o motivo, o dado pago decisivo, o gasto contra o teto e as
   compras x402 **na ordem em que aconteceram**, cada uma com link para a transação no BaseScan (Base Sepolia).
 - **Para desenvolvedores** (pública, `#dev`): como usar a API paga como um serviço: fluxo do 402 e do pagamento
   x402, endpoints e preços, exemplos em curl e Python, respostas e erros, autenticação (seller sem login; API do

@@ -166,7 +166,7 @@ describe('pedido e tarefa', () => {
       pay_to: '0xdead',
     });
     expect(p).toEqual({
-      texto: 'até sexta',
+      entrada: 'formulario',
       modo: 'regras',
       origem: 'SAO',
       destino: 'FOR',
@@ -179,6 +179,15 @@ describe('pedido e tarefa', () => {
       modo: 'agente',
       data_coleta: '2026-12-14',
     });
+  });
+
+  it('pelo texto vai só o texto, sempre para o agente', () => {
+    expect(
+      UI.montarPedido(
+        { texto: 'SAO para CWB até sexta', modo: 'regras', origem: 'SAO', teto_usdc: '9' },
+        'texto',
+      ),
+    ).toEqual({ entrada: 'texto', modo: 'agente', texto: 'SAO para CWB até sexta' });
   });
 
   it('mantém as compras na ordem do backend e nomeia pelo catálogo', () => {
@@ -253,5 +262,14 @@ describe('pedido e tarefa', () => {
       code_challenge: 'desafio1',
       lang: 'pt-BR',
     });
+  });
+});
+
+describe('limparMarkdown', () => {
+  it('tira negrito, títulos e marcadores e junta linhas em branco', () => {
+    expect(UI.limparMarkdown('## Título\n\n\n\n- **Ipê**: R$ 10\n`x`')).toBe(
+      'Título\n\nIpê: R$ 10\nx',
+    );
+    expect(UI.limparMarkdown(undefined)).toBeNull();
   });
 });

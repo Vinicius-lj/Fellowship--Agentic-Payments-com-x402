@@ -114,3 +114,33 @@ def test_criar_e_executar_agente(app: FastAPI, monkeypatch: pytest.MonkeyPatch) 
     modelo, saida = asyncio.run(rodar())
     assert modelo == agente.MODELO_PADRAO
     assert saida == "Escolha: Transportadora Ipê"
+
+
+def test_resposta_do_agente_vira_campos_sem_markdown() -> None:
+    texto = (
+        "**Escolha:** Rodoviário Araucária (rede-economica, R$ 59,60, entrega 16/12 12:00)\n"
+        "Motivo: única que **atende o prazo**.\n\n"
+        "Dado pago decisivo: cotação da Rede Econômica\n"
+        "- Observação: o texto pedia 30/12, valeu o formulário (16/12)."
+    )
+    r = agente.estruturar_resposta(texto)
+    assert r == {
+        "escolha": "Rodoviário Araucária (rede-economica, R$ 59,60, entrega 16/12 12:00)",
+        "motivo": "única que atende o prazo.",
+        "dado_decisivo": "cotação da Rede Econômica",
+        "observacoes": ["o texto pedia 30/12, valeu o formulário (16/12)."],
+    }
+
+
+def test_resposta_sem_escolha_ou_fora_do_formato() -> None:
+    assert agente.estruturar_resposta("Escolha: nenhuma\nMotivo: rota sem cobertura") == {
+        "escolha": None,
+        "motivo": "rota sem cobertura",
+        "observacoes": [],
+    }
+    livre = agente.estruturar_resposta("## Resultado\n\n\n\n**Ipê** é a melhor.")
+    assert livre == {"resposta": "Resultado\n\nIpê é a melhor."}
+    assert (
+        agente.estruturar_resposta("Escolha: Ipê\nDado pago decisivo: nenhum")["dado_decisivo"]
+        == "Nenhum"
+    )

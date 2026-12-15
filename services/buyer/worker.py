@@ -85,17 +85,24 @@ def pedido_de_dados(d: Mapping[str, Any]) -> Pedido:
 
 
 def texto_para_agente(d: Mapping[str, Any]) -> str:
-    extras = {
+    """O que o agente lê: só o texto (entrada ``texto``) ou só os campos (``formulario``)."""
+    hoje = datetime.now(FUSO_BRT).date().isoformat()
+    if d.get("entrada") == "texto":
+        return (
+            f"Hoje é {hoje} (horário de Brasília). Pedido do usuário, em texto livre:\n"
+            f"{d.get('texto', '')}"
+        )
+    campos = {
         "origem": d.get("origem"),
         "destino": d.get("destino"),
         "peso_kg": d.get("peso_kg"),
         "volume_m3": d.get("volume_m3"),
         "prazo_limite": d.get("prazo"),
-        "data_coleta": d.get("data_coleta") or datetime.now(FUSO_BRT).date().isoformat(),
+        "data_coleta": d.get("data_coleta") or hoje,
         "tolerancia_brl": d.get("tolerancia_brl"),
     }
-    dados = "; ".join(f"{k}={v}" for k, v in extras.items() if v is not None)
-    return f"Pedido: {d.get('texto', '')}\nDados estruturados: {dados}"
+    dados = "; ".join(f"{k}={v}" for k, v in campos.items() if v is not None)
+    return f"Pedido pelo formulário (dados estruturados): {dados}"
 
 
 @dataclass
@@ -111,12 +118,12 @@ class Worker:
 
     async def _decidir(self, reg: RegistroTarefa, sessao: Sessao) -> dict[str, Any]:
         if reg.modo == "agente":
-            from buyer.agente import criar_agente, executar_agente
+            from buyer.agente import criar_agente, estruturar_resposta, executar_agente
 
             resposta = await executar_agente(
                 criar_agente(sessao, self.modelo), texto_para_agente(reg.pedido)
             )
-            return {"resposta": resposta}
+            return estruturar_resposta(resposta)
         d = await decidir(pedido_de_dados(reg.pedido), sessao)
         return {
             "escolha": descrever(d.escolha) if d.escolha else None,
@@ -140,6 +147,8 @@ class Worker:
                 sessao = Sessao(tarefa_id, http, pagador, self.ledger)
                 resultado = await self._decidir(reg, sessao)
                 resumo = sessao.resumo()
+            if sessao.falhas:
+                resultado["falhas"] = list(sessao.falhas)
             resultado["compras"] = [
                 {"oferta": c.oferta, "valor_usdc": c.valor_usdc, "explorador": c.explorador}
                 for c in resumo.compras
