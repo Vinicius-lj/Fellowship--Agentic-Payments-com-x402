@@ -43,3 +43,27 @@ def test_motivo_recusa_sem_cabecalho_ou_invalido() -> None:
     assert motivo_recusa(httpx.Response(402)) == "HTTP 402"
     ruim = httpx.Response(402, headers={"payment-required": "nao-e-base64"})
     assert motivo_recusa(ruim) == "HTTP 402"
+
+
+def test_motivo_recusa_le_a_falha_de_liquidacao() -> None:
+    import httpx
+    from x402.http import encode_payment_response_header
+    from x402.schemas import SettleResponse
+
+    from logistica_core.cliente_x402 import motivo_recusa
+
+    falha = SettleResponse(
+        success=False,
+        error_reason="transaction_failed",
+        error_message="x" * 500,
+        transaction="",
+        network="eip155:84532",
+    )
+    resp = httpx.Response(402, headers={"payment-response": encode_payment_response_header(falha)})
+    motivo = motivo_recusa(resp)
+    assert motivo.startswith("HTTP 402, liquidação falhou no facilitador: transaction_failed, ")
+    assert len(motivo) < 300
+    ok = SettleResponse(success=True, transaction="0xabc", network="eip155:84532")
+    sucesso = httpx.Response(402, headers={"payment-response": encode_payment_response_header(ok)})
+    assert motivo_recusa(sucesso) == "HTTP 402"
+    assert motivo_recusa(httpx.Response(402, headers={"payment-response": "ruim"})) == "HTTP 402"

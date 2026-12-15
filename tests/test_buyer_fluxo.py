@@ -216,11 +216,36 @@ def test_carteira_sem_usdc_e_erro_do_seller_e_nao_bloqueio_do_teto(
     assert r.status == "erro"
     assert "insufficient_funds" in (r.motivo or "")
     assert "carteira do buyer" in (r.motivo or "")
+    assert "não o teto da tarefa" in (r.motivo or "")
+    assert "carteira pagadora 0x" in (r.motivo or "")
     # O teto continua livre: a ferramenta diz isso ao modelo para ele não chamar de orçamento.
-    assert r.orcamento_disponivel_usdc == "1"
+    assert r.teto_da_tarefa_livre_usdc == "1"
     assert amb.sessao.falhas == [{"oferta": "rede-expressa", "motivo": r.motivo}]
     assert amb.ledger.bloqueios("tarefa") == []
-    assert '"orcamento_disponivel_usdc": "1"' in r.para_json()
+    assert '"teto_da_tarefa_livre_usdc": "1"' in r.para_json()
+
+
+def test_liquidacao_falhou_no_facilitador_mostra_o_motivo_real(
+    app: FastAPI, facilitador: FacilitadorFalso
+) -> None:
+    # Ex.: o facilitador público sem ETH de gas. A verificação passa; só o envio falha.
+    facilitador.falha_liquidacao = "transaction_failed"
+
+    async def corpo(amb: Ambiente) -> Any:
+        return await amb.sessao.comprar_informacao("rede-economica", CWB_SEXTA.parametros_cotacao())
+
+    r, amb = rodar(app, "0.5", corpo)
+    assert r.status == "erro"
+    motivo = r.motivo or ""
+    assert "liquidação falhou no facilitador: transaction_failed" in motivo
+    assert "insufficient funds for gas" in motivo
+    assert "não é o saldo de USDC da carteira" in motivo
+    assert "carteira do buyer não" not in motivo
+    assert r.teto_da_tarefa_livre_usdc == "0.5"
+    saldo = amb.ledger.saldo("tarefa")
+    assert (saldo.confirmado, saldo.reservado) == (0, 0)
+    (reserva,) = amb.ledger.reservas("tarefa")
+    assert reserva.status == "liberada"
 
 
 def test_recurso_fora_da_cobertura_libera_a_reserva(app: FastAPI) -> None:

@@ -36,8 +36,14 @@ CAMPOS_POR_OFERTA: dict[str, tuple[frozenset[str], frozenset[str]]] = {
 # Códigos públicos de recusa do x402 que valem uma explicação na tela (o resto vai como veio).
 DICAS_RECUSA: dict[str, str] = {
     "insufficient_funds": (
-        "a carteira do buyer não tem USDC de teste suficiente na Base Sepolia; "
-        "recarregue em faucet.circle.com"
+        "segundo o facilitador, o saldo on-chain da carteira do buyer na Base Sepolia não cobre "
+        "o pagamento; isso é o saldo da carteira, não o teto da tarefa. Confira o endereço em "
+        "sepolia.basescan.org e recarregue em faucet.circle.com"
+    ),
+    "liquidação falhou no facilitador": (
+        "o facilitador x402 verificou a assinatura mas não conseguiu enviar a transação "
+        "(ex.: o facilitador público sem ETH de gas na Base Sepolia); não é o saldo de USDC da "
+        "carteira nem o teto da tarefa. Tente de novo mais tarde"
     ),
 }
 
@@ -54,8 +60,11 @@ class ResultadoConsulta:
     valor_usdc: str | None = None
     transacao: str | None = None
     motivo: str | None = None
-    orcamento_disponivel_usdc: str | None = None
-    """Em ``erro``: quanto do teto ainda está livre, para não confundir falha com orçamento."""
+    teto_da_tarefa_livre_usdc: str | None = None
+    """Em ``erro``: quanto do TETO da tarefa ainda está livre (não é o saldo da carteira).
+
+    Vai para o modelo para ele não confundir a recusa do seller com orçamento esgotado.
+    """
 
     def para_json(self) -> str:
         return json.dumps(
@@ -138,7 +147,7 @@ class Sessao:
         self.falhas.append({"oferta": id_oferta, "motivo": motivo})
         disponivel = atomico_para_usdc(self.ledger.saldo(self.tarefa_id).disponivel)
         return ResultadoConsulta(
-            "erro", id_oferta, motivo=motivo, orcamento_disponivel_usdc=str(disponivel)
+            "erro", id_oferta, motivo=motivo, teto_da_tarefa_livre_usdc=str(disponivel)
         )
 
     def _registrar_evidencia(self, compra: CompraConfirmada) -> None:
