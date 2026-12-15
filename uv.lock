@@ -266,6 +266,9 @@ kms = [
 lambda = [
     { name = "mypy-boto3-lambda" },
 ]
+secretsmanager = [
+    { name = "mypy-boto3-secretsmanager" },
+]
 
 [[package]]
 name = "botocore"
@@ -897,14 +900,16 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "boto3" },
+    { name = "cryptography" },
     { name = "mangum" },
+    { name = "pyjwt" },
     { name = "strands-agents" },
     { name = "x402", extra = ["evm", "fastapi", "httpx"] },
 ]
 
 [package.dev-dependencies]
 dev = [
-    { name = "boto3-stubs", extra = ["dynamodb", "kms", "lambda"] },
+    { name = "boto3-stubs", extra = ["dynamodb", "kms", "lambda", "secretsmanager"] },
     { name = "moto", extra = ["dynamodb"] },
     { name = "mypy" },
     { name = "pytest" },
@@ -915,14 +920,16 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "boto3", specifier = "==1.44.23" },
+    { name = "cryptography", specifier = "==51.0.1" },
     { name = "mangum", specifier = "==0.22.0" },
+    { name = "pyjwt", specifier = "==2.15.1" },
     { name = "strands-agents", specifier = "==1.69.0" },
     { name = "x402", extras = ["evm", "fastapi", "httpx"], specifier = "==2.30.0" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "boto3-stubs", extras = ["dynamodb", "kms", "lambda"], specifier = "==1.44.22" },
+    { name = "boto3-stubs", extras = ["dynamodb", "kms", "lambda", "secretsmanager"], specifier = "==1.44.22" },
     { name = "moto", extras = ["dynamodb"], specifier = "==5.2.7" },
     { name = "mypy", specifier = "==2.4.1" },
     { name = "pytest", specifier = "==9.2.0" },
@@ -1469,6 +1476,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/92/0f/a67dcc2516b6573a477f9a95eab28e7b4dd545164315e2d05585b7b9c3b4/mypy_boto3_lambda-1.44.22.tar.gz", hash = "sha256:ac7600179df0504c116c4ad5c919be5a1b27c98f8094e1ca8178b63326d04794", size = 55726, upload-time = "2026-12-10T08:04:43.66Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4e/ed/2d87555f34e6159b7ffcfa4c564662138f90bd64c910dbd15d0ab7730b4a/mypy_boto3_lambda-1.44.22-py3-none-any.whl", hash = "sha256:4373ccfc649065ab3af490b3157eb2f97d52daa8383c4c224b9721dd35faedef", size = 64585, upload-time = "2026-12-10T08:04:40.281Z" },
+]
+
+[[package]]
+name = "mypy-boto3-secretsmanager"
+version = "1.44.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/a7/a1/dd89735f1d78c49f22df2b3c44861d09aae1cf66d8e7ecc2da18b8881e87/mypy_boto3_secretsmanager-1.44.2.tar.gz", hash = "sha256:298bcffdbff85bf5dbe02ff7b444f2aff46110e0d7ffe5729ce8a2f33c56cfa5", size = 20905, upload-time = "2026-11-13T00:33:11.064Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/40/4c/9239424d9cd8377bb965727aaf4372c1462651aff025e802cd039e49a425/mypy_boto3_secretsmanager-1.44.2-py3-none-any.whl", hash = "sha256:a75e82a888171020ccc6c9011cb5b4c0212788d6b29fbe57d0f7af3c0614113e", size = 28995, upload-time = "2026-11-13T00:33:08.031Z" },
 ]
 
 [[package]]

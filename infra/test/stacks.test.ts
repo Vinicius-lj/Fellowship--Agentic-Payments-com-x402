@@ -69,6 +69,50 @@ describe('SellerStack (4a)', () => {
     expect(todas.every((a) => a.startsWith('logs:'))).toBe(true);
   });
 
+  it('uses the public facilitator and no secret by default', () => {
+    seller.hasResourceProperties('AWS::Lambda::Function', {
+      Environment: {
+        Variables: Match.objectLike({ X402_FACILITATOR_URL: 'https://x402.org/facilitator' }),
+      },
+    });
+    const env = Object.values(seller.findResources('AWS::Lambda::Function'))
+      .map((f) => JSON.stringify(f))
+      .join();
+    expect(env).not.toContain('X402_CDP_SECRET_ID');
+  });
+
+  it('with facilitador=cdp reads only the named secret and points at the CDP facilitator', () => {
+    const cdp = buildApp({ context: { facilitador: 'cdp' } });
+    const t = Template.fromStack(cdp.seller);
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      Environment: {
+        Variables: Match.objectLike({
+          X402_FACILITATOR_URL: 'https://api.cdp.coinbase.com/platform/v2/x402',
+          X402_CDP_SECRET_ID: 'logistica-x402/cdp-facilitador',
+        }),
+      },
+    });
+    const ds = declaracoes(cdp.seller);
+    const segredo = ds.filter((d) => acoes(d).some((a) => a.startsWith('secretsmanager:')));
+    const [leitura] = segredo;
+    expect(segredo).toHaveLength(1);
+    if (!leitura) throw new Error('sem declaração de leitura do segredo');
+    expect(acoes(leitura).sort()).toEqual([
+      'secretsmanager:DescribeSecret',
+      'secretsmanager:GetSecretValue',
+    ]);
+    expect(JSON.stringify(leitura.Resource)).toContain(
+      ':secret:logistica-x402/cdp-facilitador-??????',
+    );
+    expect(ds.flatMap(acoes).every((a) => /^(logs|secretsmanager):/.test(a))).toBe(true);
+    // A API key não passa pelo template, só o nome do segredo.
+    expect(JSON.stringify(t.toJSON())).not.toMatch(/api_key_secret|SecretString/);
+  });
+
+  it('refuses an unknown facilitator', () => {
+    expect(() => buildApp({ context: { facilitador: 'outro' } })).toThrow(/facilitador=outro/);
+  });
+
   it('refuses a missing or zero payTo', () => {
     expect(() => buildApp({ context: { sellerPayTo: '0x' + '0'.repeat(40) } })).toThrow(/payTo/);
     expect(() => montarAplicacao(new App({ context: { pularEmpacotamento: 'true' } }))).toThrow(

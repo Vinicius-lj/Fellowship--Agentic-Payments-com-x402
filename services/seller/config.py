@@ -1,10 +1,12 @@
 """Configuração do seller a partir do ambiente, com validação estrita.
 
-Só dados públicos: endereço que recebe (``payTo``) e URL do facilitador. O seller não assina
-nada, então não existe chave privada a configurar aqui.
+Só dados públicos: endereço que recebe (``payTo``), URL do facilitador e, no modo CDP, o nome do
+segredo com a API key (o nome não é segredo; a chave fica no Secrets Manager). O seller não
+assina nada, então não existe chave privada a configurar aqui.
 """
 
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from urllib.parse import urlparse
@@ -23,6 +25,8 @@ class ConfigSeller:
     pay_to: str
     facilitador_url: str = FACILITADOR_PADRAO
     rede: str = REDE
+    cdp_segredo_id: str | None = None
+    """Nome (ou ARN) do segredo com a API key da CDP. Com ele, o seller usa o facilitador da CDP."""
 
     def __post_init__(self) -> None:
         if not is_address(self.pay_to) or self.pay_to.lower() == ENDERECO_ZERO:
@@ -32,6 +36,10 @@ class ConfigSeller:
         url = urlparse(self.facilitador_url)
         if url.scheme != "https" or not url.netloc:
             raise ConfigInvalidaError("X402_FACILITATOR_URL precisa ser uma URL https")
+        if self.cdp_segredo_id is not None and not re.fullmatch(
+            r"[A-Za-z0-9/_+=.@:-]{1,2048}", self.cdp_segredo_id
+        ):
+            raise ConfigInvalidaError("X402_CDP_SECRET_ID precisa ser o nome ou ARN do segredo")
         object.__setattr__(self, "pay_to", to_checksum_address(self.pay_to))
 
     @classmethod
@@ -44,4 +52,5 @@ class ConfigSeller:
             pay_to=pay_to,
             facilitador_url=env.get("X402_FACILITATOR_URL", FACILITADOR_PADRAO).strip(),
             rede=env.get("X402_NETWORK", REDE).strip(),
+            cdp_segredo_id=env.get("X402_CDP_SECRET_ID", "").strip() or None,
         )

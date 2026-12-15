@@ -3,6 +3,7 @@ import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
+import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import type { Construct } from 'constructs';
 import { ARQUITETURA, RUNTIME_PYTHON, codigoPython } from './codigo-python.js';
 import { REDE_X402, estagioPadrao, grupoDeLogs } from './comum.js';
@@ -12,7 +13,15 @@ export interface SellerStackProps extends StackProps {
   readonly payTo: string;
   /** Facilitador x402 de testnet. */
   readonly facilitadorUrl?: string;
+  /**
+   * Nome do segredo (Secrets Manager) com a API key da CDP, criado à mão fora do CDK. Com ele,
+   * o seller usa o facilitador da CDP; sem ele, o público (x402.org).
+   */
+  readonly cdpSegredoNome?: string;
 }
+
+/** Facilitador da CDP (Coinbase); o seller autentica com a API key do segredo. */
+export const FACILITADOR_CDP = 'https://api.cdp.coinbase.com/platform/v2/x402';
 
 /**
  * 4a. API seller: o mesmo FastAPI + middleware x402 das fases anteriores, numa Lambda Python
@@ -35,9 +44,14 @@ export class SellerStack extends Stack {
     const logsSeller = grupoDeLogs(this, 'LogsSeller');
     const role = new iam.Role(this, 'RoleSeller', {
       assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
-      description: 'Seller x402: só escreve logs. Não assina nem guarda chave.',
+      description: 'Seller x402: escreve logs (e, no modo CDP, lê só a API key). Não assina.',
     });
     logsSeller.grantWrite(role);
+
+    const nomeCdp = props.cdpSegredoNome;
+    const segredoCdp = nomeCdp
+      ? secretsmanager.Secret.fromSecretNameV2(this, 'SegredoCdp', nomeCdp)
+      : undefined;
 
     this.funcao = new lambda.Function(this, 'Seller', {
       role,
@@ -51,10 +65,28 @@ export class SellerStack extends Stack {
       logGroup: logsSeller,
       environment: {
         SELLER_PAY_TO_ADDRESS: props.payTo,
-        X402_FACILITATOR_URL: props.facilitadorUrl ?? 'https://x402.org/facilitator',
+        X402_FACILITATOR_URL: segredoCdp
+          ? FACILITADOR_CDP
+          : (props.facilitadorUrl ?? 'https://x402.org/facilitator'),
         X402_NETWORK: REDE_X402,
+        // Só o NOME do segredo; a chave é lida pela Lambda e fica só em memória.
+        ...(segredoCdp && { X402_CDP_SECRET_ID: segredoCdp.secretName }),
       },
     });
+    if (segredoCdp && nomeCdp) {
+      // Leitura só deste segredo. O sufixo `-??????` é o aleatório que o Secrets Manager põe
+      // no ARN; com fromSecretNameV2 o CDK não o conhece, então a política casa os 6 caracteres.
+      segredoCdp.grantRead(role);
+      Validations.of(role).acknowledge({
+        id:
+          'AwsSolutions-IAM5[Resource::arn:<AWS::Partition>:secretsmanager:<AWS::Region>:<AWS::AccountId>:secret:' +
+          nomeCdp +
+          '-??????]',
+        reason:
+          'O curinga é só o sufixo aleatório de 6 caracteres do ARN de um único segredo, criado ' +
+          'à mão (a chave da CDP não passa pelo CDK nem pelo Git).',
+      });
+    }
 
     const api = new apigwv2.HttpApi(this, 'ApiSeller', {
       apiName: 'logistica-x402-seller',
