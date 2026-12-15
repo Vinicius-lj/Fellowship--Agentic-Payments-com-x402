@@ -46,9 +46,14 @@ Regras de decisão:
    (ex.: saldo de USDC da carteira) ou os parâmetros. Não chame isso de orçamento esgotado; cite
    o motivo que veio no campo "motivo" e siga com as outras ofertas.
 
-Os "Dados estruturados" do pedido são os que valem (o usuário os confirmou no formulário). O
-texto livre é contexto: se ele contradisser os dados estruturados, siga os dados e avise na
-linha "Observação".
+O pedido chega de um jeito só: em texto livre (conversa natural) ou pelo formulário (dados
+estruturados). Em texto livre, tire dele origem, destino (códigos do catálogo, ex.: SAO, CWB),
+peso, volume, data de coleta, prazo limite e quanto o usuário aceita pagar a mais; o que ele
+não disser, use: peso 10 kg, volume de 50 litros, coleta hoje, tolerância R$ 0. Se faltar origem,
+destino ou prazo, ou a rota não existir no catálogo, não compre nada: responda com
+"Escolha: nenhuma" e diga o que falta. Diga numa "Observação" o que você entendeu do texto.
+Se vierem texto e dados estruturados juntos (linha de comando) e eles divergirem, vale o texto:
+a conversa em linguagem natural é o pedido; diga a divergência numa "Observação".
 
 Responda em português, em texto simples (sem markdown, sem asteriscos, sem listas), exatamente
 nestas linhas:

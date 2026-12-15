@@ -85,17 +85,24 @@ def pedido_de_dados(d: Mapping[str, Any]) -> Pedido:
 
 
 def texto_para_agente(d: Mapping[str, Any]) -> str:
-    extras = {
+    """O que o agente lê: só o texto (entrada ``texto``) ou só os campos (``formulario``)."""
+    hoje = datetime.now(FUSO_BRT).date().isoformat()
+    if d.get("entrada") == "texto":
+        return (
+            f"Hoje é {hoje} (horário de Brasília). Pedido do usuário, em texto livre:\n"
+            f"{d.get('texto', '')}"
+        )
+    campos = {
         "origem": d.get("origem"),
         "destino": d.get("destino"),
         "peso_kg": d.get("peso_kg"),
         "volume_m3": d.get("volume_m3"),
         "prazo_limite": d.get("prazo"),
-        "data_coleta": d.get("data_coleta") or datetime.now(FUSO_BRT).date().isoformat(),
+        "data_coleta": d.get("data_coleta") or hoje,
         "tolerancia_brl": d.get("tolerancia_brl"),
     }
-    dados = "; ".join(f"{k}={v}" for k, v in extras.items() if v is not None)
-    return f"Pedido: {d.get('texto', '')}\nDados estruturados: {dados}"
+    dados = "; ".join(f"{k}={v}" for k, v in campos.items() if v is not None)
+    return f"Pedido pelo formulário (dados estruturados): {dados}"
 
 
 @dataclass

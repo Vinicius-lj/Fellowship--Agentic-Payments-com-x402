@@ -1264,8 +1264,10 @@ a.compra-tx {
   color: var(--acento-forte);
 }
 
-.dica-texto {
-  margin: -6px 0 4px;
+.coluna-pedidos {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
 }
 
 .dica-modo {

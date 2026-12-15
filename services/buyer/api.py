@@ -47,6 +47,9 @@ class NovaTarefa(BaseModel):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
+    entrada: Literal["formulario", "texto"] = "formulario"
+    """``texto``: só o pedido em linguagem natural, só o agente entende. ``formulario``: só os
+    campos estruturados, que o agente ou o backend sozinho (modo regras) resolvem."""
     texto: str = Field(default="", max_length=1000)
     modo: Literal["regras", "agente"] = "regras"
     origem: CodigoCidade | None = None
@@ -58,12 +61,19 @@ class NovaTarefa(BaseModel):
     tolerancia_brl: Decimal = Field(default=Decimal(0), ge=0, le=100000)
 
     @model_validator(mode="after")
-    def _modo_tem_o_necessario(self) -> "NovaTarefa":
-        faltando_rota = self.origem is None or self.destino is None or self.prazo is None
-        if self.modo == "regras" and faltando_rota:
-            raise ValueError("modo regras precisa de origem, destino e prazo")
-        if self.modo == "agente" and not self.texto:
-            raise ValueError("modo agente precisa do texto do pedido")
+    def _entrada_tem_o_necessario(self) -> "NovaTarefa":
+        if self.entrada == "texto":
+            if self.modo != "agente":
+                raise ValueError("pedido em texto só o modo agente entende")
+            if not self.texto:
+                raise ValueError("pedido em texto precisa do texto")
+            campos = {"origem", "destino", "prazo", "data_coleta"} & self.model_fields_set
+            if campos:
+                raise ValueError(f"pedido em texto não leva campos do formulário: {sorted(campos)}")
+            return self
+        if self.origem is None or self.destino is None or self.prazo is None:
+            raise ValueError("pedido pelo formulário precisa de origem, destino e prazo")
+        # Texto junto do formulário é ignorado (nem regras nem agente leem); fica só no registro.
         return self
 
 

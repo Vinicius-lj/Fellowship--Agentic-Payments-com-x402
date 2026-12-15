@@ -16,8 +16,12 @@ from logistica_core.x402_rede import usdc_para_atomico
 
 USUARIO = "11111111-aaaa-bbbb-cccc-000000000001"
 OUTRO = "22222222-aaaa-bbbb-cccc-000000000002"
+PEDIDO_TEXTO = {
+    "entrada": "texto",
+    "modo": "agente",
+    "texto": "SAO para CWB, 10 kg, entregar até 18/12 às 12h, aceito R$ 10 a mais",
+}
 PEDIDO = {
-    "texto": "entregar até sexta 12h, aceito R$ 10 a mais",
     "origem": "SAO",
     "destino": "CWB",
     "prazo": "2026-12-18T12:00",
@@ -153,14 +157,26 @@ def test_corpo_da_tarefa_nao_aceita_orcamento(
 @pytest.mark.parametrize(
     "dados",
     [
-        {"texto": "SAO para CWB"},  # modo regras sem origem/destino/prazo
-        {"modo": "agente"},  # agente sem texto
+        {"texto": "SAO para CWB"},  # formulário sem origem/destino/prazo
+        {"modo": "agente"},  # agente sem formulário
+        {**PEDIDO_TEXTO, "texto": ""},  # pedido em texto sem texto
+        {**PEDIDO_TEXTO, "modo": "regras"},  # regras não entende texto livre
+        {**PEDIDO_TEXTO, "origem": "SAO"},  # texto não leva campos do formulário
+        {**PEDIDO, "entrada": "voz"},
         {**PEDIDO, "origem": "sao paulo"},
         {**PEDIDO, "peso_kg": 0},
     ],
 )
 def test_pedido_invalido(api_buyer: ApiBuyer, dados: dict[str, Any]) -> None:
     assert api_buyer.tratar(evento("POST /tarefas", dados))["statusCode"] == 400
+
+
+def test_pedido_so_em_texto_para_o_agente(
+    api_buyer: ApiBuyer, tabela_ddb: Any, disparos: Disparos
+) -> None:
+    resp = api_buyer.tratar(evento("POST /tarefas", PEDIDO_TEXTO))
+    assert resp["statusCode"] == 202
+    assert disparos
 
 
 def test_json_invalido_e_rota_inexistente(api_buyer: ApiBuyer) -> None:

@@ -302,38 +302,49 @@ describe('logado', () => {
     expect(destino().value).toBe('REC');
   });
 
-  it('preenche o formulário com o que o texto do pedido diz', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      await abrir();
-      const texto = document.querySelector('#pedido [name=texto]');
-      texto.value = 'De Fortaleza para Recife, 25 kg, entregar até 30/12 às 12h, R$ 15 a mais';
-      texto.dispatchEvent(new Event('input'));
-      vi.advanceTimersByTime(400);
-      expect(origem().value).toBe('FOR');
-      expect(destino().value).toBe('REC');
-      const campo = (n) => document.querySelector(`#pedido [name=${n}]`).value;
-      expect(campo('prazo')).toMatch(/-12-30T12:00$/);
-      expect(campo('tolerancia_brl')).toBe('15');
-      expect(campo('peso_kg')).toBe('25');
-      expect($('texto-dica').textContent).toBe(
-        'Do texto para o formulário: rota, prazo, peso, valor a mais. Vale o que está no formulário.',
-      );
-      expect($('rota-titulo').textContent).toBe('Fortaleza/CE (FOR) → Recife/PE (REC)');
-      texto.value = 'qualquer coisa';
-      texto.dispatchEvent(new Event('input'));
-      vi.advanceTimersByTime(400);
-      expect($('texto-dica').textContent).toMatch(/^Nada do texto foi reconhecido/);
-    } finally {
-      vi.useRealTimers();
-    }
+  it('cota pelo texto: só o texto vai, no modo agente, sem depender do formulário', async () => {
+    const fetch = await abrir({
+      rotas: {
+        'POST /tarefas': resposta(202, { tarefa_id: 't9', status: 'pendente', teto_usdc: '0.05' }),
+        'GET /tarefas/t9': resposta(200, {
+          tarefa_id: 't9',
+          status: 'concluida',
+          teto_usdc: '0.05',
+          gasto_usdc: '0',
+          resultado: { escolha: null, motivo: 'falta o prazo', observacoes: [] },
+          compras: [],
+          bloqueios: [],
+        }),
+      },
+    });
+    document.querySelector('#pedido [name=prazo]').value = '';
+    const texto = document.querySelector('#pedido-texto [name=texto]');
+    texto.value = 'De Fortaleza para Recife, 25 kg, até 30/12 às 12h';
+    $('pedido-texto').requestSubmit();
+    await vi.waitFor(() => expect($('status').textContent).toBe('Concluída'));
+    const post = fetch.chamadas.find((c) => c.opcoes.method === 'POST');
+    expect(JSON.parse(post.opcoes.body)).toEqual({
+      entrada: 'texto',
+      modo: 'agente',
+      texto: 'De Fortaleza para Recife, 25 kg, até 30/12 às 12h',
+    });
+    const botao = $('pedido-texto').querySelector('button[type=submit]');
+    expect(botao.disabled).toBe(false);
+    expect(botao.textContent.trim()).toBe('Cotar pelo texto');
+  });
+
+  it('texto vazio não chama a API', async () => {
+    const fetch = await abrir();
+    document.querySelector('#pedido-texto [name=texto]').value = '';
+    $('pedido-texto').requestSubmit();
+    expect(fetch.chamadas.some((c) => c.opcoes.method === 'POST')).toBe(false);
   });
 
   it('explica o modo escolhido', async () => {
     await abrir();
     expect($('modo-dica').textContent).toMatch(/^Regras: o backend aplica/);
     escolher(document.querySelector('#pedido [name=modo]'), 'agente');
-    expect($('modo-dica').textContent).toMatch(/^Agente: o Claude Haiku 4.5/);
+    expect($('modo-dica').textContent).toMatch(/^Agente: o Claude Haiku 4.5.*formulário\.$/);
   });
 
   it('sem catálogo avisa e não deixa enviar pedido', async () => {
@@ -489,7 +500,9 @@ describe('logado', () => {
     });
     $('pedido').requestSubmit();
     await vi.waitFor(() => expect($('aviso').textContent).toBe('verifique: prazo'));
-    expect(document.querySelector('#pedido .rotulo-botao').textContent).toBe('Pedir cotação');
+    expect(document.querySelector('#pedido .rotulo-botao').textContent).toBe(
+      'Cotar pelo formulário',
+    );
   });
 
   it('erro sem corpo vira "erro <status>"', async () => {

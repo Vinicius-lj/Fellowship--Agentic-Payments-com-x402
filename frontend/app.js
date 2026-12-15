@@ -485,40 +485,12 @@
       'Regras: o backend aplica as regras de decisão do projeto, sem IA e sem custo de modelo. ' +
       'Mesma entrada, mesma resposta.',
     agente:
-      'Agente: o Claude Haiku 4.5 (Bedrock) decide com as mesmas regras e o mesmo teto, e ' +
-      'também lê o pedido em texto como contexto.',
+      'Agente: o Claude Haiku 4.5 (Bedrock) decide com as mesmas regras e o mesmo teto, a ' +
+      'partir dos campos do formulário.',
   };
 
   function mostrarModo() {
     $('modo-dica').textContent = DICAS_MODO[campo('pedido', 'modo').value] ?? '';
-  }
-
-  /** Preenche o formulário com o que o texto do pedido diz (a pessoa vê e pode corrigir). */
-  function aplicarTexto() {
-    const campos = UI.lerTexto(campo('pedido', 'texto').value, catalogo, new Date());
-    const nomes = [];
-    if (campos.origem && campos.destino) {
-      campo('pedido', 'origem').value = campos.origem;
-      atualizarDestinos();
-      campo('pedido', 'destino').value = campos.destino;
-      mostrarRota();
-      nomes.push('rota');
-    }
-    const rotulos = {
-      prazo: 'prazo',
-      data_coleta: 'coleta',
-      peso_kg: 'peso',
-      volume_m3: 'volume',
-      tolerancia_brl: 'valor a mais',
-    };
-    for (const [nome, rotulo] of Object.entries(rotulos)) {
-      if (campos[nome] === undefined) continue;
-      campo('pedido', nome).value = campos[nome];
-      nomes.push(rotulo);
-    }
-    $('texto-dica').textContent = nomes.length
-      ? `Do texto para o formulário: ${nomes.join(', ')}. Vale o que está no formulário.`
-      : 'Nada do texto foi reconhecido; preencha o formulário. Vale o que está nele.';
   }
 
   async function acompanhar(tarefaId) {
@@ -532,17 +504,21 @@
     avisar('A tarefa ainda está rodando; recarregue mais tarde.');
   }
 
-  async function enviarPedido(evento) {
+  async function enviarPedido(evento, entrada) {
     evento.preventDefault();
     const form = evento.target;
     if (!form.reportValidity()) return;
+    // Uma cotação por vez: os dois botões ficam presos até a resposta.
+    const botoes = [...document.querySelectorAll('#pedido-texto, #pedido')].map((f) =>
+      f.querySelector('button[type=submit]'),
+    );
     const botao = form.querySelector('button[type=submit]');
     const rotulo = botao.querySelector('.rotulo-botao');
-    botao.disabled = true;
+    for (const b of botoes) b.disabled = true;
     botao.classList.add('ocupado');
     rotulo.textContent = 'Cotando…';
     avisar('');
-    const pedido = UI.montarPedido(Object.fromEntries(new FormData(form)));
+    const pedido = UI.montarPedido(Object.fromEntries(new FormData(form)), entrada);
     try {
       const criada = await api('POST', '/tarefas', pedido);
       mostrarTarefa({ status: criada.status, teto_usdc: criada.teto_usdc, gasto_usdc: '0' });
@@ -551,9 +527,10 @@
     } catch (e) {
       avisar(e.message);
     } finally {
-      botao.disabled = false;
+      // Sem catálogo o formulário continua sem rota; o texto não depende dele.
+      for (const b of botoes) b.disabled = Boolean(b.closest('#pedido')) && !catalogo;
       botao.classList.remove('ocupado');
-      rotulo.textContent = 'Pedir cotação';
+      rotulo.textContent = rotulo.dataset.rotulo;
     }
   }
 
@@ -575,17 +552,13 @@
     $('entrar').addEventListener('click', () => void entrar());
     $('entrar-heroi').addEventListener('click', () => void entrar());
     $('sair').addEventListener('click', sair);
-    $('pedido').addEventListener('submit', (e) => void enviarPedido(e));
+    $('pedido').addEventListener('submit', (e) => void enviarPedido(e, 'formulario'));
+    $('pedido-texto').addEventListener('submit', (e) => void enviarPedido(e, 'texto'));
     $('config').addEventListener('submit', (e) => void salvarConfig(e));
     campo('pedido', 'origem').addEventListener('change', () => atualizarDestinos());
     campo('pedido', 'destino').addEventListener('change', mostrarRota);
     $('inverter').addEventListener('click', inverterRota);
     campo('pedido', 'modo').addEventListener('change', mostrarModo);
-    let espera = null;
-    campo('pedido', 'texto').addEventListener('input', () => {
-      clearTimeout(espera);
-      espera = setTimeout(aplicarTexto, 400);
-    });
     prazosPadrao();
     mostrarModo();
     mostrarSessao();
