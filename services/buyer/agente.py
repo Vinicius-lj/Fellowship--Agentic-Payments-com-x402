@@ -16,7 +16,7 @@ from strands.types.tools import AgentTool
 
 from buyer.sessao import Sessao
 
-MODELO_PADRAO: Final = "global.anthropic.claude-opus-5-5"
+MODELO_PADRAO: Final = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
 
 PROMPT_SISTEMA: Final = """\
 Você é o agente comprador de uma operação de Logística. Recebe um pedido de frete e decide qual

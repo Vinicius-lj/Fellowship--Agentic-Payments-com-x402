@@ -9,7 +9,7 @@ import { grupoDeLogs } from './comum.js';
 export const NOME_FUNCAO_PAGAMENTO = 'logistica-x402-buyer-pagamento';
 
 export interface WalletStackProps extends StackProps {
-  /** Modelo do Bedrock fixado (perfil de inferência), ex.: `global.anthropic.claude-opus-5-5`. */
+  /** Modelo do Bedrock fixado (perfil de inferência), ex.: `global.anthropic.claude-haiku-4-5-20251001-v1:0`. */
   readonly modeloBedrock: string;
   /**
    * Opcional: ARN de uma chave KMS secp256k1 já existente (ex.: a criada à mão na Fase 3, cuja

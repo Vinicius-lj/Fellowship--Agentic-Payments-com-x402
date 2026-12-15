@@ -116,8 +116,12 @@ describe('WalletStack (4b)', () => {
 
   it('pins the Bedrock model through its inference profile', () => {
     const bedrock = declaracoes(r.wallet).filter((d) => acoes(d).includes('bedrock:InvokeModel'));
-    expect(JSON.stringify(bedrock)).toContain('inference-profile/global.anthropic.claude-opus-5-5');
-    expect(JSON.stringify(bedrock)).toContain('foundation-model/anthropic.claude-opus-5-5');
+    expect(JSON.stringify(bedrock)).toContain(
+      'inference-profile/global.anthropic.claude-haiku-4-5-20251001-v1:0',
+    );
+    expect(JSON.stringify(bedrock)).toContain(
+      'foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0',
+    );
     const viaPerfil = bedrock.find((d) => d.Condition !== undefined);
     expect(JSON.stringify(viaPerfil?.Condition)).toContain('bedrock:InferenceProfileArn');
   });
@@ -259,7 +263,7 @@ describe('BuyerStack (4c)', () => {
       Environment: {
         Variables: Match.objectLike({
           BUYER_PAY_TO_PERMITIDOS: PAY_TO,
-          BUYER_BEDROCK_MODEL_ID: 'global.anthropic.claude-opus-5-5',
+          BUYER_BEDROCK_MODEL_ID: 'global.anthropic.claude-haiku-4-5-20251001-v1:0',
         }),
       },
     });

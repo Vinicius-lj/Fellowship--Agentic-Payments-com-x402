@@ -16,7 +16,7 @@
   },
   "context": {
     "sellerPayTo": "0xE65524B41e1619Fe9d72c9d27F0d9d6810589CA8",
-    "bedrockModelId": "global.anthropic.claude-opus-5-5",
+    "bedrockModelId": "global.anthropic.claude-haiku-4-5-20251001-v1:0",
     "tetoPadraoUsdc": "0.05",
     "frontendUrl": "http://localhost:5173",
     "@aws-cdk-containers/ecs-service-extensions:enableDefaultLogDriver": true,

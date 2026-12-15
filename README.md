@@ -205,7 +205,7 @@ Carteira do buyer no KMS: `0x549c760167b3303F2e0961c8A24538f551EC57d1`. Pedido S
 Modo agente (Strands + Bedrock, mesmo WalletGuard): com o modelo liberado na conta (veja
 [Modo agente na AWS](#modo-agente-na-aws-bedrock)), rode
 `uv run python -m buyer pedir --modo agente --teto 0.05 "SAO para CWB, 10 kg, até sexta 12h, aceito R$ 10 a mais"`.
-O id do modelo vem de `BUYER_BEDROCK_MODEL_ID` (padrão `global.anthropic.claude-opus-5-5`).
+O id do modelo vem de `BUYER_BEDROCK_MODEL_ID` (padrão `global.anthropic.claude-haiku-4-5-20251001-v1:0`).
 
 ## AWS: deploy manual e validação de segurança
 
@@ -279,7 +279,7 @@ Sem `-c walletKmsKeyArn=...` a stack cria uma chave nova (`alias/logistica-x402-
 for apagada); nesse caso rode `BUYER_KMS_KEY_ARN=alias/logistica-x402-buyer uv run python -m buyer endereco` e mande
 USDC de teste para o endereço em <https://faucet.circle.com/> (Base Sepolia). O `payTo` do seller (e a allowlist do
 buyer) vem de `sellerPayTo` em `infra/cdk.json`; troque com `-c sellerPayTo=0x...` se quiser. O modo agente usa
-`global.anthropic.claude-opus-5-5` (`-c bedrockModelId=...`); veja
+`global.anthropic.claude-haiku-4-5-20251001-v1:0` (`-c bedrockModelId=...`); veja
 [Modo agente na AWS](#modo-agente-na-aws-bedrock) se der `AccessDeniedException`.
 
 Saídas usadas nos próximos passos:
@@ -358,7 +358,7 @@ cd frontend && npm ci --ignore-scripts && npm run check   # prettier, eslint, vi
 
 ### Modo agente na AWS (Bedrock)
 
-O modo **Regras** não usa o Bedrock; o modo **Agente** chama o Claude Opus 5.5 pelo perfil de inferência global
+O modo **Regras** não usa o Bedrock; o modo **Agente** chama o Claude Haiku 4.5 pelo perfil de inferência global
 com a role do worker de pagamento. Se o resultado mostrar `falha na execução (AccessDeniedException)`, a AWS
 negou a chamada ao modelo. O texto depois dos dois-pontos diz qual causa foi; a mensagem completa fica no log:
 
@@ -375,13 +375,13 @@ As causas, da mais comum para a menos comum:
    Bedrock (`aws:CalledViaLast = bedrock.amazonaws.com`). Basta o novo deploy abaixo.
 2. **Formulário de caso de uso da Anthropic** (uma vez por conta, só pelo console, com o usuário administrador):
    no [console do Bedrock em us-east-1](https://us-east-1.console.aws.amazon.com/bedrock/home?region=us-east-1#/model-catalog),
-   abra **Model catalog**, escolha **Claude Opus 5.5** (Anthropic) e clique em **Open in playground**. Se aparecer
+   abra **Model catalog**, escolha **Claude Haiku 4.5** (Anthropic) e clique em **Open in playground**. Se aparecer
    o pedido de **use case details**, preencha e envie (empresa, site, uso: "protótipo acadêmico de agente de
    logística"), depois mande uma mensagem de teste no playground. A liberação leva alguns minutos (até 15).
 3. **Política IAM** (mensagem "not authorized to perform: bedrock:..."): o modelo do deploy não bate com o
    configurado. Confira `-c bedrockModelId=...` e repita o deploy.
 
-Novo deploy (só wallet e buyer mudam: IAM do Marketplace e estilo do login):
+Novo deploy (só wallet e buyer mudam: modelo Claude Haiku 4.5 na IAM e no worker, permissão do Marketplace e estilo do login):
 
 ```bash
 export AWS_PROFILE=seu-perfil AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
@@ -589,20 +589,21 @@ a CDP nos dois volumes.
 | Buyer · consome POST /rede-economica/cotacoes | 100 consultas/mês | 10.000 consultas/mês |
 |---|---:|---:|
 | Consultas pagas ao seller | US$ 1,00 | US$ 100,00 |
-| Inferência Bedrock (modo agente) | US$ 3,35 | US$ 335,16 |
+| Inferência Bedrock (modo agente) | US$ 0,84 | US$ 83,79 |
 | Custódia KMS (chave + Sign) | US$ 1,00 | US$ 1,15 |
 | AWS (API, worker, DynamoDB) | US$ 0,01 | US$ 0,75 |
-| **Total modo agente** | **US$ 5,36** | **US$ 437,06** |
+| **Total modo agente** | **US$ 2,85** | **US$ 185,69** |
 | Total modo regras (sem modelo) | US$ 2,01 | US$ 101,90 |
-| **Custo por consulta, agente** | **US$ 0,0536** | **US$ 0,0437** |
+| **Custo por consulta, agente** | **US$ 0,0285** | **US$ 0,0186** |
 | Custo por consulta, regras | US$ 0,0201 | US$ 0,0102 |
 
 A estimativa de tokens usa o `/catalogo` das 7 rotas das evidências (`catalogo_de_referencia` em
 [`econ/viabilidade.py`](econ/viabilidade.py)); com as rotas de exemplo o catálogo fica maior e a entrada do modelo
 cresce um pouco.
 
-Leitura: para o buyer, a **inferência** é o maior custo no modo agente (~5,4 mil tokens de entrada por tarefa em
-Claude Opus 5.5 no Bedrock = US$ 0,034), mais de 3x o preço da consulta. O modo regras (o mesmo que o worker roda por
+Leitura: para o buyer, a **inferência** ainda é o maior custo variável no modo agente (~5,4 mil tokens de entrada
+por tarefa em Claude Haiku 4.5 no Bedrock, US$ 1/US$ 5 por milhão de tokens = US$ 0,0084), perto do preço da
+consulta. Com o Claude Opus 5.5 (US$ 4/US$ 20) a mesma tarefa custaria US$ 0,034, 4x mais. O modo regras (o mesmo que o worker roda por
 padrão na AWS) custa ~US$ 0,01 por consulta. A custódia no KMS é quase só a chave (US$ 1/mês); cada `Sign` custa
 US$ 0,000015.
 
