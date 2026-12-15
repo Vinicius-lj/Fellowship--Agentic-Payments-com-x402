@@ -282,6 +282,35 @@ buyer) vem de `sellerPayTo` em `infra/cdk.json`; troque com `-c sellerPayTo=0x..
 `global.anthropic.claude-haiku-4-5-20251001-v1:0` (`-c bedrockModelId=...`); veja
 [Modo agente na AWS](#modo-agente-na-aws-bedrock) se der `AccessDeniedException`.
 
+#### Facilitador: público (x402.org) ou CDP (Coinbase)
+
+O seller usa por padrão o facilitador público `https://x402.org/facilitator`: grátis e sem cadastro, mas sem
+garantia. Ele paga o gás das liquidações com o próprio ETH, e quando esse ETH acaba as compras voltam
+`HTTP 402, liquidação falhou no facilitador: ...` mesmo com a carteira do buyer cheia de USDC. O desafio permite
+facilitador externo, então dá para trocar pelo da CDP (Coinbase), que exige uma API key: 1.000 liquidações por mês
+grátis, Base Sepolia incluída ([tarifas](https://docs.cdp.coinbase.com/x402/seller/facilitator)).
+
+1. Crie uma **Secret API Key** em <https://portal.cdp.coinbase.com/api-keys/secret> (o secret aparece uma vez).
+2. Guarde no Secrets Manager. A chave nunca entra no Git, no `.env`, no `cdk.json` nem em variável de ambiente:
+
+   ```bash
+   aws secretsmanager create-secret --name logistica-x402/cdp-facilitador \
+     --secret-string '{"api_key_id":"<ID>","api_key_secret":"<SECRET>"}'
+   ```
+
+3. Faça o deploy do seller com o contexto `facilitador=cdp` (só a stack do seller muda):
+
+   ```bash
+   cd infra && npx cdk deploy LogisticaX402Seller -c facilitador=cdp --require-approval never
+   ```
+
+A Lambda do seller recebe só o **nome** do segredo (`X402_CDP_SECRET_ID`) e permissão de leitura só nele. Ela lê a
+chave na primeira chamada, mantém em memória e assina um JWT de 2 minutos por chamada de verify/settle, no mesmo
+formato do `cdp-sdk` (que não é usado porque arrasta dependências de Solana sem wheel Linux ARM64). Outro nome de
+segredo: `-c cdpSegredoNome=...`. Para voltar ao público, faça o deploy sem `-c facilitador=cdp`. Como o `cdk deploy`
+usa o contexto de cada execução, repita `-c facilitador=cdp` em todo deploy do seller (ou ponha
+`"facilitador": "cdp"` no `context` do `infra/cdk.json`).
+
 Saídas usadas nos próximos passos:
 
 ```bash

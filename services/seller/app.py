@@ -7,7 +7,7 @@ from typing import Annotated, Any
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from x402 import FacilitatorClient, x402ResourceServer
-from x402.http import FacilitatorConfig, HTTPFacilitatorClient, PaymentOption, RouteConfig
+from x402.http import PaymentOption, RouteConfig
 from x402.http.middleware.fastapi import PaymentMiddlewareASGI
 from x402.mechanisms.evm.exact import register_exact_evm_server
 from x402.schemas.hooks import SettleResultContext
@@ -16,6 +16,7 @@ from logistica_core.catalogo import OFERTAS, Oferta
 from logistica_core.x402_rede import ESQUEMA, REDE, USDC_BASE_SEPOLIA
 from seller import dados
 from seller.config import ConfigSeller
+from seller.facilitador import criar_facilitador
 from seller.modelos import (
     CodigoRota,
     CotacaoEconomicaOut,
@@ -187,5 +188,4 @@ def criar_app(config: ConfigSeller, facilitador: FacilitatorClient) -> FastAPI:
 def criar_app_do_ambiente() -> FastAPI:
     """Fábrica para ``uvicorn --factory``: lê o ambiente e usa o facilitador HTTP real."""
     config = ConfigSeller.do_ambiente()
-    facilitador = HTTPFacilitatorClient(FacilitatorConfig(url=config.facilitador_url))
-    return criar_app(config, facilitador)
+    return criar_app(config, criar_facilitador(config))

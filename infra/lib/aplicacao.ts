@@ -25,6 +25,8 @@ function contexto(app: App, chave: string): string | undefined {
  * - `walletKmsKeyArn`: reusar a chave KMS da Fase 3 em vez de criar outra.
  * - `frontendUrl`: origem do frontend local (padrão `http://localhost:5173`).
  * - `tetoPadraoUsdc`: teto por tarefa quando o usuário não mexeu nas Opções avançadas (0,05).
+ * - `facilitador`: `x402` (padrão, público x402.org) ou `cdp` (Coinbase, autenticado).
+ * - `cdpSegredoNome`: segredo com a API key da CDP (padrão `logistica-x402/cdp-facilitador`).
  * - `pularEmpacotamento=true`: não empacota as Lambdas (synth da CI, sem `uv`).
  */
 export function montarAplicacao(app: App, env?: Environment): Aplicacao {
@@ -34,7 +36,19 @@ export function montarAplicacao(app: App, env?: Environment): Aplicacao {
   const chaveExistente = contexto(app, 'walletKmsKeyArn');
   const props = env ? { env } : {};
 
-  const seller = new SellerStack(app, 'LogisticaX402Seller', { ...props, payTo });
+  const facilitador = contexto(app, 'facilitador') ?? 'x402';
+  if (facilitador !== 'x402' && facilitador !== 'cdp') {
+    throw new Error(`contexto facilitador=${facilitador} recusado: use x402 ou cdp`);
+  }
+  const cdpSegredoNome =
+    facilitador === 'cdp'
+      ? (contexto(app, 'cdpSegredoNome') ?? 'logistica-x402/cdp-facilitador')
+      : undefined;
+  const seller = new SellerStack(app, 'LogisticaX402Seller', {
+    ...props,
+    payTo,
+    ...(cdpSegredoNome && { cdpSegredoNome }),
+  });
   const wallet = new WalletStack(app, 'LogisticaX402Wallet', {
     ...props,
     modeloBedrock,

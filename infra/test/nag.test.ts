@@ -21,6 +21,14 @@ describe('cdk-nag AwsSolutions', () => {
     expect(() => withNag(app).synth()).not.toThrow();
   });
 
+  it.each([
+    ['a concrete account/region', false],
+    ['an environment-agnostic app', true],
+  ])('also passes with the CDP facilitator for %s', (_label, envAgnostic) => {
+    const { app } = buildApp({ envAgnostic, context: { facilitador: 'cdp' } });
+    expect(() => withNag(app).synth()).not.toThrow();
+  });
+
   // Proves the gate is actually armed: a new wildcard without a reason breaks the synth.
   it('blocks a wildcard permission that has no acknowledgment', () => {
     const { app, wallet } = buildApp();
