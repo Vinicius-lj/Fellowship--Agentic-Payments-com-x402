@@ -204,6 +204,39 @@ describe('Frontend local (4d)', () => {
     }
   });
 
+  // Regras do Cognito para as imagens do login gerenciado: a validação só acontece no deploy.
+  it('keeps the login images within the Cognito asset rules', () => {
+    const [estilo] = Object.values(buyer.findResources('AWS::Cognito::ManagedLoginBranding'));
+    const props = (estilo as { Properties: Record<string, unknown> }).Properties;
+    const imagens = props.Assets as { Category: string; Bytes: string }[];
+    // Pedido de criação/atualização do estilo: no máximo 2 MB.
+    expect(JSON.stringify(props).length).toBeLessThan(2 * 1024 * 1024);
+    const elementos = new Set(['svg', 'g', 'path', 'rect', 'circle', 'text', 'tspan', 'title']);
+    const atributos = new Set(
+      (
+        'xmlns width height viewBox preserveAspectRatio x y dx cx cy r rx d fill stroke ' +
+        'stroke-width stroke-opacity stroke-dasharray stroke-linecap stroke-linejoin transform ' +
+        'font-family font-size font-weight'
+      ).split(' '),
+    );
+    for (const i of imagens) {
+      const svg = Buffer.from(i.Bytes, 'base64').toString('utf8');
+      expect(svg).not.toContain('<!--');
+      for (const [, tag] of svg.matchAll(/<([a-zA-Z]+)/g)) expect(elementos).toContain(tag);
+      for (const [, nome] of svg.matchAll(/\s([a-zA-Z-]+)=/g)) expect(atributos).toContain(nome);
+      const [, largura, altura] = /width="([\d.]+)" height="([\d.]+)"/.exec(svg) ?? [];
+      const viewBox = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
+      expect(viewBox?.slice(1)).toEqual([largura, altura]);
+      const proporcao = Number(largura) / Number(altura);
+      if (i.Category === 'FORM_LOGO') {
+        // "Assets of SubType LOGO must have a width:height ratio between 1:1 and 4:1".
+        expect(proporcao).toBeGreaterThanOrEqual(1);
+        expect(proporcao).toBeLessThanOrEqual(4);
+      }
+      if (i.Category.startsWith('FAVICON')) expect(proporcao).toBe(1);
+    }
+  });
+
   it('accepts another local port through context', () => {
     const outra = Template.fromStack(
       buildApp({ context: { frontendUrl: 'http://localhost:8080/' } }).buyer,

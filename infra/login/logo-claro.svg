@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 40">
-<rect x="0" y="4" width="32" height="32" rx="9" fill="#1d2b22"/>
-<path d="M7 24.5h3.2m11.6 0H25V20l-3-4h-4.5v8.5M7 15h10.5v9.5h-5.7" transform="translate(0 0)" fill="none" stroke="#f6f1e7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="11" cy="25" r="2" fill="#b5532a"/><circle cx="21" cy="25" r="2" fill="#b5532a"/>
-<text x="44" y="29" font-family="Georgia, 'Times New Roman', serif" font-size="24" fill="#1d2b22">Frete<tspan dx="4" fill="#b5532a" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="21">x402</tspan></text>
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="44" viewBox="0 0 156 44">
+<rect x="0" y="6" width="32" height="32" rx="9" fill="#1d2b22"/>
+<path d="M7 26.5h3.2m11.6 0H25V22l-3-4h-4.5v8.5M7 17h10.5v9.5h-5.7" fill="none" stroke="#f6f1e7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="11" cy="27" r="2" fill="#b5532a"/><circle cx="21" cy="27" r="2" fill="#b5532a"/>
+<text x="42" y="31" font-family="Georgia, 'Times New Roman', serif" font-size="24" fill="#1d2b22">Frete<tspan dx="4" fill="#b5532a" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="21">x402</tspan></text>
 </svg>
