@@ -8,7 +8,12 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
-from x402.http import PAYMENT_REQUIRED_HEADER, decode_payment_required_header
+from x402.http import (
+    PAYMENT_REQUIRED_HEADER,
+    PAYMENT_RESPONSE_HEADER,
+    decode_payment_required_header,
+    decode_payment_response_header,
+)
 from x402.schemas import PaymentRequired
 
 
@@ -42,18 +47,35 @@ async def oferta_402(http: httpx.AsyncClient, req: Requisicao) -> PaymentRequire
     return decodificado
 
 
-def motivo_recusa(resp: httpx.Response) -> str:
-    """Por que o seller recusou um pagamento já enviado (campo ``error`` do novo 402).
+MAX_MENSAGEM = 200
 
-    Só o código público do erro (ex.: ``insufficient_funds``); nunca o header de pagamento.
+
+def motivo_recusa(resp: httpx.Response) -> str:
+    """Por que o seller recusou um pagamento já enviado.
+
+    Duas fontes, as duas públicas: o campo ``error`` de um novo ``PAYMENT-REQUIRED`` (a
+    verificação falhou, ex.: ``insufficient_funds``) e o ``errorReason``/``errorMessage`` do
+    ``PAYMENT-RESPONSE`` (a liquidação no facilitador falhou depois da verificação). Nunca o
+    header de pagamento enviado.
     """
-    base = f"HTTP {resp.status_code}"
-    cabecalho = resp.headers.get(PAYMENT_REQUIRED_HEADER)
-    if resp.status_code != 402 or not cabecalho:
-        return base
-    try:
-        decodificado = decode_payment_required_header(cabecalho)
-    except ValueError:
-        return base
-    erro = getattr(decodificado, "error", None)
-    return f"{base}, {erro}" if erro else base
+    partes = [f"HTTP {resp.status_code}"]
+    exigido = resp.headers.get(PAYMENT_REQUIRED_HEADER)
+    if resp.status_code == 402 and exigido:
+        try:
+            erro = getattr(decode_payment_required_header(exigido), "error", None)
+        except ValueError:
+            erro = None
+        if erro:
+            partes.append(str(erro))
+    liquidacao = resp.headers.get(PAYMENT_RESPONSE_HEADER)
+    if liquidacao:
+        try:
+            r = decode_payment_response_header(liquidacao)
+        except ValueError:
+            r = None
+        if r is not None and not r.success:
+            if r.error_reason:
+                partes.append(f"liquidação falhou no facilitador: {r.error_reason}")
+            if r.error_message and r.error_message != r.error_reason:
+                partes.append(r.error_message[:MAX_MENSAGEM])
+    return ", ".join(partes)

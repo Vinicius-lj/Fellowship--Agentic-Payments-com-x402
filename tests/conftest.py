@@ -42,6 +42,8 @@ class FacilitadorFalso:
 
     valido: bool = True
     motivo_invalido: str = "invalid_signature"
+    falha_liquidacao: str | None = None
+    """Simula o facilitador que verifica mas não consegue enviar a transação (ex.: sem gas)."""
     verificados: list[tuple[PaymentPayload, PaymentRequirements]] = field(default_factory=list)
     liquidados: list[tuple[PaymentPayload, PaymentRequirements]] = field(default_factory=list)
 
@@ -53,6 +55,15 @@ class FacilitadorFalso:
 
     async def settle(self, payload: PaymentPayload, req: PaymentRequirements) -> SettleResponse:
         self.liquidados.append((payload, req))
+        if self.falha_liquidacao:
+            return SettleResponse(
+                success=False,
+                error_reason=self.falha_liquidacao,
+                error_message="insufficient funds for gas * price + value",
+                transaction="",
+                network=req.network,
+                payer=payload.payload["authorization"]["from"],
+            )
         return SettleResponse(
             success=True,
             transaction=TX_FALSA,

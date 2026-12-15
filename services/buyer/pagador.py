@@ -86,6 +86,7 @@ class Pagador:
             if resp.status_code != 200 or not cabecalho:
                 raise CompraFalhouError(
                     f"pagamento não aceito em {req.caminho}: {motivo_recusa(resp)}"
+                    f" (carteira pagadora {self._signer.address})"
                 )
             liquidacao = decode_payment_response_header(cabecalho)
             if not liquidacao.success or not liquidacao.transaction:
