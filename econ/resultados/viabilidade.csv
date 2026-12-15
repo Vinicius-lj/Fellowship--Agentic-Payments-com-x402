@@ -8,10 +8,10 @@ seller,custo_total,5.101402,24.140204
 seller,resultado,-4.101402,75.859796
 seller,preco_equilibrio,0.051014,0.002414
 buyer,consultas_usd,1.000000,100.000000
-buyer,inferencia,3.351600,335.160000
+buyer,inferencia,0.837900,83.790000
 buyer,custodia,1.001500,1.150000
 buyer,aws,0.007472,0.747170
-buyer,total_agente,5.360572,437.057170
+buyer,total_agente,2.846872,185.687170
 buyer,total_regras,2.008972,101.897170
-buyer,por_consulta_agente,0.053606,0.043706
+buyer,por_consulta_agente,0.028469,0.018569
 buyer,por_consulta_regras,0.020090,0.010190

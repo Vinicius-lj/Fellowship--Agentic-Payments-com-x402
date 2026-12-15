@@ -207,6 +207,8 @@
       state: estado,
       code_challenge_method: 'S256',
       code_challenge: desafio,
+      // Login gerenciado do Cognito em português (o estilo vem do CDK, login-editorial.ts).
+      lang: 'pt-BR',
     }).toString();
     return url.toString();
   }

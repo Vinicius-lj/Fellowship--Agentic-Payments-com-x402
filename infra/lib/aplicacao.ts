@@ -4,7 +4,7 @@ import { BuyerStack } from './buyer-stack.js';
 import { SellerStack } from './seller-stack.js';
 import { WalletStack } from './wallet-stack.js';
 
-export const MODELO_PADRAO = 'global.anthropic.claude-opus-5-5';
+export const MODELO_PADRAO = 'global.anthropic.claude-haiku-4-5-20251001-v1:0';
 
 export interface Aplicacao {
   seller: SellerStack;
@@ -21,7 +21,7 @@ function contexto(app: App, chave: string): string | undefined {
  * Monta as três stacks. Configuração só por contexto do CDK (`cdk.json` ou `-c chave=valor`):
  *
  * - `sellerPayTo` (obrigatório): endereço público que recebe; também é a allowlist do buyer.
- * - `bedrockModelId`: perfil de inferência fixado (padrão `global.anthropic.claude-opus-5-5`).
+ * - `bedrockModelId`: perfil de inferência fixado (padrão `global.anthropic.claude-haiku-4-5-20251001-v1:0`).
  * - `walletKmsKeyArn`: reusar a chave KMS da Fase 3 em vez de criar outra.
  * - `frontendUrl`: origem do frontend local (padrão `http://localhost:5173`).
  * - `tetoPadraoUsdc`: teto por tarefa quando o usuário não mexeu nas Opções avançadas (0,05).

@@ -116,10 +116,31 @@ describe('WalletStack (4b)', () => {
 
   it('pins the Bedrock model through its inference profile', () => {
     const bedrock = declaracoes(r.wallet).filter((d) => acoes(d).includes('bedrock:InvokeModel'));
-    expect(JSON.stringify(bedrock)).toContain('inference-profile/global.anthropic.claude-opus-5-5');
-    expect(JSON.stringify(bedrock)).toContain('foundation-model/anthropic.claude-opus-5-5');
+    expect(JSON.stringify(bedrock)).toContain(
+      'inference-profile/global.anthropic.claude-haiku-4-5-20251001-v1:0',
+    );
+    expect(JSON.stringify(bedrock)).toContain(
+      'foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0',
+    );
     const viaPerfil = bedrock.find((d) => d.Condition !== undefined);
     expect(JSON.stringify(viaPerfil?.Condition)).toContain('bedrock:InferenceProfileArn');
+  });
+
+  it('lets only Bedrock activate the model in AWS Marketplace on behalf of the payment role', () => {
+    const marketplace = declaracoes(r.wallet).filter((d) =>
+      acoes(d).some((a) => a.startsWith('aws-marketplace:')),
+    );
+    expect(marketplace).toHaveLength(1);
+    const [unica] = marketplace;
+    expect(acoes(unica ?? { Action: [], Resource: null }).sort()).toEqual([
+      'aws-marketplace:Subscribe',
+      'aws-marketplace:ViewSubscriptions',
+    ]);
+    expect(unica?.Condition).toEqual({
+      StringEquals: { 'aws:CalledViaLast': 'bedrock.amazonaws.com' },
+    });
+    const outras = [r.seller, r.buyer].flatMap(declaracoes);
+    expect(JSON.stringify(outras)).not.toContain('aws-marketplace:');
   });
 
   it('can reuse the KMS key created by hand in Phase 3', () => {
@@ -156,6 +177,31 @@ describe('Frontend local (4d)', () => {
       expect(saida).toContain(campo);
     }
     expect(saida).not.toMatch(/secret|senha|kms/i);
+  });
+
+  it('styles the managed login like the site, for the frontend client only', () => {
+    buyer.hasResourceProperties('AWS::Cognito::UserPoolDomain', {
+      ManagedLoginVersion: 2,
+    });
+    buyer.resourceCountIs('AWS::Cognito::ManagedLoginBranding', 1);
+    const [estilo] = Object.values(buyer.findResources('AWS::Cognito::ManagedLoginBranding'));
+    const props = (estilo as { Properties: Record<string, unknown> }).Properties;
+    expect(props.UseCognitoProvidedValues).toBe(false);
+    expect(JSON.stringify(props.ClientId)).toMatch(/"Ref":"UsuariosFrontend/);
+    const texto = JSON.stringify(props.Settings);
+    expect(texto).toContain('f6f1e7ff'); // papel
+    expect(texto).toContain('b5532aff'); // terracota
+    const imagens = props.Assets as { Category: string; ColorMode: string; Bytes: string }[];
+    expect(imagens.map((i) => `${i.Category}/${i.ColorMode}`).sort()).toEqual([
+      'FAVICON_SVG/DYNAMIC',
+      'FORM_LOGO/DARK',
+      'FORM_LOGO/LIGHT',
+      'PAGE_BACKGROUND/DARK',
+      'PAGE_BACKGROUND/LIGHT',
+    ]);
+    for (const i of imagens) {
+      expect(Buffer.from(i.Bytes, 'base64').toString('utf8')).toMatch(/^<svg /);
+    }
   });
 
   it('accepts another local port through context', () => {
@@ -217,7 +263,7 @@ describe('BuyerStack (4c)', () => {
       Environment: {
         Variables: Match.objectLike({
           BUYER_PAY_TO_PERMITIDOS: PAY_TO,
-          BUYER_BEDROCK_MODEL_ID: 'global.anthropic.claude-opus-5-5',
+          BUYER_BEDROCK_MODEL_ID: 'global.anthropic.claude-haiku-4-5-20251001-v1:0',
         }),
       },
     });

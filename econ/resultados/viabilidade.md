@@ -17,15 +17,15 @@ Região AWS `us-east-1`, preços consultados em 14/12/2026, 1 USDC = US$ 1, fran
 | Buyer · consome POST /rede-economica/cotacoes | 100 consultas/mês | 10.000 consultas/mês |
 |---|---:|---:|
 | Consultas pagas ao seller | US$ 1,00 | US$ 100,00 |
-| Inferência Bedrock (modo agente) | US$ 3,35 | US$ 335,16 |
+| Inferência Bedrock (modo agente) | US$ 0,84 | US$ 83,79 |
 | Custódia KMS (chave + Sign) | US$ 1,00 | US$ 1,15 |
 | AWS (API, worker, DynamoDB) | US$ 0,01 | US$ 0,75 |
-| **Total modo agente** | **US$ 5,36** | **US$ 437,06** |
+| **Total modo agente** | **US$ 2,85** | **US$ 185,69** |
 | Total modo regras (sem modelo) | US$ 2,01 | US$ 101,90 |
-| **Custo por consulta, agente** | **US$ 0,0536** | **US$ 0,0437** |
+| **Custo por consulta, agente** | **US$ 0,0285** | **US$ 0,0186** |
 | Custo por consulta, regras | US$ 0,0201 | US$ 0,0102 |
 
-Inferência estimada por tarefa (modo agente): 5.379 tokens de entrada e 600 de saída = US$ 0,0335. O modo regras não chama modelo.
+Inferência estimada por tarefa (modo agente): 5.379 tokens de entrada e 600 de saída = US$ 0,0084. O modo regras não chama modelo.
 
 ## Premissas e fontes
 
@@ -45,8 +45,8 @@ Inferência estimada por tarefa (modo agente): 5.379 tokens de entrada e 600 de 
 | Log por venda | 2 | KB | hipótese |
 | Licença da base de tarifas (dados fictícios na demo) | 5 | US$/mês | hipótese |
 | Repasse por consulta à transportadora parceira | 0.001 | US$ | hipótese |
-| Bedrock Claude Opus 5.5 (global): entrada | 4 | US$/milhão de tokens | [link](https://aws.amazon.com/bedrock/pricing/) |
-| Bedrock Claude Opus 5.5 (global): saída | 20 | US$/milhão de tokens | [link](https://aws.amazon.com/bedrock/pricing/) |
+| Bedrock Claude Haiku 4.5 (global): entrada | 1 | US$/milhão de tokens | [link](https://aws.amazon.com/bedrock/pricing/) |
+| Bedrock Claude Haiku 4.5 (global): saída | 5 | US$/milhão de tokens | [link](https://aws.amazon.com/bedrock/pricing/) |
 | Caracteres por token (texto em português + JSON) | 3.5 | chars | hipótese |
 | Chamadas ao modelo por tarefa (catálogo, compra, resposta) | 3 | chamadas | hipótese |
 | Tokens de saída por tarefa | 600 | tokens | hipótese |

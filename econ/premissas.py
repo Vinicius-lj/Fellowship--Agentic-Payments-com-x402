@@ -106,10 +106,10 @@ class Premissas:
 
     # Buyer: inferência (modo agente)
     bedrock_entrada_mtok: Premissa = _p(
-        "Bedrock Claude Opus 5.5 (global): entrada", "4", "US$/milhão de tokens", FONTE_BEDROCK
+        "Bedrock Claude Haiku 4.5 (global): entrada", "1", "US$/milhão de tokens", FONTE_BEDROCK
     )
     bedrock_saida_mtok: Premissa = _p(
-        "Bedrock Claude Opus 5.5 (global): saída", "20", "US$/milhão de tokens", FONTE_BEDROCK
+        "Bedrock Claude Haiku 4.5 (global): saída", "5", "US$/milhão de tokens", FONTE_BEDROCK
     )
     chars_por_token: Premissa = _p(
         "Caracteres por token", "3.5", "chars", "hipótese", "texto em português + JSON"

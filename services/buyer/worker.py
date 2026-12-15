@@ -19,6 +19,7 @@ from typing import Any
 
 import boto3
 import httpx
+from botocore.exceptions import ClientError
 from x402.mechanisms.evm import ClientEvmSigner
 
 from buyer.config import ConfigBuyer
@@ -35,6 +36,38 @@ log = logging.getLogger("buyer.worker")
 log.setLevel(logging.INFO)
 
 TEMPO_HTTP_S = 60
+
+# Causas conhecidas de AccessDeniedException do Bedrock, pelo trecho fixo da mensagem da AWS.
+# Só a dica sai daqui: a mensagem original (que pode trazer ARN da role) fica no CloudWatch.
+_DICAS_ACESSO_NEGADO = (
+    (
+        "aws-marketplace",
+        "a role de pagamento não conseguiu ativar o modelo no AWS Marketplace; faça o deploy "
+        "da wallet stack atualizada ou abra o modelo uma vez no console do Bedrock",
+    ),
+    (
+        "use case",
+        "falta enviar o formulário de caso de uso da Anthropic no console do Bedrock",
+    ),
+    (
+        "not authorized to perform",
+        "a política IAM da role de pagamento não cobre o modelo configurado",
+    ),
+)
+_DICA_PADRAO = "o Bedrock negou acesso ao modelo; veja 'Modo agente na AWS' no README"
+
+
+def motivo_da_falha(e: Exception) -> str:
+    """Texto curto para o usuário: o tipo do erro e, se for acesso negado no Bedrock, o passo."""
+    motivo = f"falha na execução ({type(e).__name__})"
+    if not isinstance(e, ClientError):
+        return motivo
+    erro = e.response.get("Error", {})
+    if erro.get("Code") != "AccessDeniedException":
+        return motivo
+    mensagem = erro.get("Message", "").lower()
+    dica = next((d for chave, d in _DICAS_ACESSO_NEGADO if chave in mensagem), _DICA_PADRAO)
+    return f"{motivo}: {dica}"
 
 
 def pedido_de_dados(d: Mapping[str, Any]) -> Pedido:
@@ -124,8 +157,7 @@ class Worker:
         except Exception as e:
             # Só o tipo do erro: mensagens de SDK podem carregar cabeçalhos ou payloads.
             log.exception("tarefa falhou tarefa=%s erro=%s", tarefa_id, type(e).__name__)
-            motivo = f"falha na execução ({type(e).__name__})"
-            return self.repo.falhar(tarefa_id, "executando", motivo)
+            return self.repo.falhar(tarefa_id, "executando", motivo_da_falha(e))
 
 
 def worker_do_ambiente(env: Mapping[str, str] | None = None) -> Worker:
