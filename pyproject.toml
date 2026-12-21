@@ -15,12 +15,12 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-  "boto3-stubs[dynamodb,kms,lambda,secretsmanager]==1.44.22",
+  "boto3-stubs[dynamodb,kms,lambda,secretsmanager]==1.44.23",
   "moto[dynamodb]==5.2.7",
   "mypy==2.4.1",
   "pytest==9.2.0",
   "pytest-cov==7.1.0",
-  "ruff==0.17.6",
+  "ruff==0.17.7",
 ]
 
 [project.scripts]
