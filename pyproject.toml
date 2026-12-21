@@ -10,7 +10,7 @@ dependencies = [
     "mangum==0.22.0",
     "pyjwt==2.15.1",
     "strands-agents==1.69.0",
-    "x402[evm,fastapi,httpx]==2.30.0",
+    "x402[evm,fastapi,httpx]==2.31.0",
 ]
 
 [dependency-groups]
