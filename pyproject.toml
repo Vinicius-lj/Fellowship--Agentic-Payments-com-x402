@@ -5,12 +5,12 @@ description = "Agentic Payments com x402 · trilha Logística (seller + buyer)"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "boto3==1.44.23",
+    "boto3==1.45.5",
     "cryptography==51.0.1",
     "mangum==0.22.0",
     "pyjwt==2.15.1",
-    "strands-agents==1.69.0",
-    "x402[evm,fastapi,httpx]==2.30.0",
+    "strands-agents==1.70.0",
+    "x402[evm,fastapi,httpx]==2.31.0",
 ]
 
 [dependency-groups]
